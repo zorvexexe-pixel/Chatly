@@ -939,8 +939,11 @@ $("lf").onsubmit=async e=>{e.preventDefault();const b=$("lb"),t=b.textContent;b.
 $("out").onclick=()=>{prof=null;try{localStorage.removeItem("chatly_user")}catch(err){}$("ln").value="";$("sub").textContent="";applyLogin()};
 const uname=()=>((prof&&prof.name)||me.name||"").toLowerCase().replace(/[\s\/]/g,"");
 const allRooms=()=>[...defaults.map(n=>({id:n,name:n})),...roomDocs.filter(r=>!r.members||r.members.includes(uname()))];
-function titleOf(id){const r=allRooms().find(x=>x.id===id);if(!r)return id;if(r.dm){const o=r.members.find(x=>x!==uname());return(r.names&&r.names[o])||o}return r.name}
-function subOf(id){const r=allRooms().find(x=>x.id===id);if(r&&r.dm)return"Private chat";if(r&&r.members)return"Group: "+r.members.join(", ");return db?"Open room, anyone can join":("Offline: "+(window.__sberr?(window.__sberr.message||String(window.__sberr)):(sbGaveUp?"gave up":"connecting…")))}
+// Older saved DM records may have a dm_ ID even if the dm flag is missing.
+function isPrivateRoomMeta(r){return !!(r&&(r.dm===true||String(r.id||"").toLowerCase().startsWith("dm_")));}
+function isGroupRoomMeta(r){return !!(r&&!isPrivateRoomMeta(r)&&(String(r.id||"").toLowerCase().startsWith("grp_")||Array.isArray(r.members)));}
+function titleOf(id){const r=allRooms().find(x=>x.id===id);if(!r)return id;if(isPrivateRoomMeta(r)){const o=(r.members||[]).find(x=>x!==uname());return(r.names&&r.names[o])||(usersCache[o]&&usersCache[o].name)||o||r.name||id}return r.name||id}
+function subOf(id){const r=allRooms().find(x=>x.id===id);if(r&&isPrivateRoomMeta(r)){const o=(r.members||[]).find(x=>x!==uname());return "Private chat · "+((r.names&&r.names[o])||(usersCache[o]&&usersCache[o].name)||o||"Friend")}if(r&&isGroupRoomMeta(r))return "Group: "+(r.members||[]).join(", ");return db?"Open room, anyone can join":("Offline: "+(window.__sberr?(window.__sberr.message||String(window.__sberr)):(sbGaveUp?"gave up":"connecting…")))}
 async function removeFromGroup(roomId,who){const r=allRooms().find(x=>x.id===roomId);if(!r||!r.members)return;const nm=r.members.filter(x=>x!==who);if(!db)return;try{await db.doc("rooms/"+roomId).update({members:nm})}catch(e){alert("Couldn’t update group: "+((e&&e.message)||e))}}
 function openGroupInfo(roomId){const r=allRooms().find(x=>x.id===roomId);if(!r||!r.members)return;
   $("svh").querySelector("b").textContent="Group members";
@@ -1000,8 +1003,8 @@ let usersCache={},rawCur=[];
 function avatar(u,name,sz){const p=u&&usersCache[u]&&usersCache[u].photo;const s=`width:${sz}px;height:${sz}px`;
   if(typeof p==="string"&&p.startsWith("data:image/"))return `<img class="av" style="${s};object-fit:cover" src="${esc(p)}" alt="">`;
   return `<div class="av" style="${s};font-size:${Math.round(sz/2.2)}px">${esc((name||"?")[0].toUpperCase())}</div>`}
-function dmOther(id){const r=roomDocs.find(x=>x.id===id);return r&&r.dm?r.members.find(x=>x!==uname()):null}
-function avOf(r,t){const o=r.dm?r.members.find(x=>x!==uname()):null;return `<span class="avw${o&&isOnline(o)?" on":""}">${avatar(o,t,44)}</span>`}
+function dmOther(id){const r=roomDocs.find(x=>x.id===id);return isPrivateRoomMeta(r)?(r.members||[]).find(x=>x!==uname()):null}
+function avOf(r,t){const o=isPrivateRoomMeta(r)?(r.members||[]).find(x=>x!==uname()):null;return `<span class="avw${o&&isOnline(o)?" on":""}">${avatar(o,t,44)}</span>`}
 function searchHTML(q){const me_=uname();const hits=Object.keys(usersCache).filter(k=>k!==me_&&(k.includes(q)||String(usersCache[k].name||"").toLowerCase().includes(q))).slice(0,20);
   return hits.length?hits.map(k=>`<div class="room" data-u="${esc(k)}">${avatar(k,usersCache[k].name||k,44)}<div><b>${esc(usersCache[k].name||k)}</b><span>@${esc(k)}</span></div><span class="rs${isFriend(k)||mySent().includes(k)?"":" add"}">${isFriend(k)?"Message":mySent().includes(k)?"Requested":pendingIn().includes(k)?"Accept":"Add"}</span></div>`).join(""):`<div class="empty">No user found for “${esc(q)}”</div>`}
 async function openDM(u){if(!db)return;const mem=[uname(),u].sort();const doc={id:"dm_"+mem.join("_"),dm:true,members:mem,names:{[uname()]:me.name,[u]:(usersCache[u]&&usersCache[u].name)||u}};
@@ -1521,7 +1524,7 @@ setInterval(async()=>{if(!db||!prof||Date.now()-(window._sa||0)<10000)return;
 /* ===== redesign: list filter chips + chat header avatar ===== */
 function chipApply(){const c=$("chips");if(!c)return;const f=window._chip,inbox=window._tab==="inbox",q=$("sq")&&$("sq").value.trim();
   c.style.display=(inbox||q)?"none":"";if(!f||inbox||q)return;
-  document.querySelectorAll("#list .room[data-r]").forEach(el=>{const r=allRooms().find(x=>x.id===el.dataset.r);el.style.display=r&&(f==="dm"?r.dm:!r.dm)?"":"none"})}
+  document.querySelectorAll("#list .room[data-r]").forEach(el=>{const r=allRooms().find(x=>x.id===el.dataset.r);const dm=isPrivateRoomMeta(r);el.style.display=r&&(f==="dm"?dm:!dm)?"":"none"})}
 (function(){const DR=drawRooms;drawRooms=function(){DR.apply(this,arguments);try{chipApply()}catch(e){}}})();
 (function(){const sb=$("sbar");if(sb){const c=document.createElement("div");c.id="chips";window._chip="";
   c.innerHTML='<button type="button" class="on" data-c="">All</button><button type="button" data-c="dm">Private</button><button type="button" data-c="grp">Groups</button>';sb.appendChild(c);
@@ -2968,4 +2971,119 @@ document.addEventListener("touchend",e=>{if(!edge)return;edge=false;const t=e.ch
 #owp #owl,#clyOwnerUserPage #owl{flex:none!important;overflow:visible!important}
 #clyOwnerDetails .sheet{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 </style>
+
+
+<!-- ===== Chatly repair patch: accurate refresh, private DM layout, owner cards ===== -->
+<style id="chatly-repair-polish">
+/* Keep sender names visible in private chats too. */
+#chat.cly-private-chat #msgs .m .n{display:block!important}
+#chat.cly-private-chat #msgs .m{max-width:min(84%,560px)!important}
+#chat.cly-private-chat #msgs{gap:7px!important;padding:14px!important}
+#chat.cly-private-chat #msgs .m{margin:3px 0!important}
+
+/* Owner user cards: readable on narrow Android screens, no overlapping actions. */
+#clyOwnerUserPage #owl{display:flex!important;flex-direction:column!important;gap:0!important;overflow:visible!important}
+#clyOwnerUserPage #owl>.owr{
+  display:grid!important;grid-template-columns:44px minmax(0,1fr)!important;
+  align-items:start!important;column-gap:12px!important;row-gap:9px!important;
+  width:100%!important;min-width:0!important;padding:14px!important;
+  border-bottom:1px solid var(--line)!important;border-radius:0!important;
+  background:var(--panel)!important;box-sizing:border-box!important;
+}
+#clyOwnerUserPage #owl>.owr>.owa{grid-column:1;grid-row:1; width:44px!important;height:44px!important}
+#clyOwnerUserPage #owl>.owr>.owi{grid-column:2;grid-row:1;min-width:0!important;width:100%!important;overflow-wrap:anywhere}
+#clyOwnerUserPage #owl>.owr>.owi>b{font-size:15px!important;line-height:1.3;white-space:normal!important;overflow-wrap:anywhere}
+#clyOwnerUserPage #owl>.owr>.owi>small{display:block;font-size:12px!important;overflow-wrap:anywhere}
+#clyOwnerUserPage #owl>.owr .owpres{font-size:12px!important;line-height:1.4;overflow-wrap:anywhere}
+#clyOwnerUserPage #owl>.owr .owactions{
+  grid-column:2;grid-row:2;width:100%!important;min-width:0!important;
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:7px!important;justify-content:stretch!important;padding:0!important;margin:0!important;
+}
+#clyOwnerUserPage #owl>.owr .owactions button{
+  width:100%!important;min-width:0!important;max-width:none!important;
+  min-height:38px!important;padding:8px 6px!important;font-size:11px!important;
+  line-height:1.2!important;white-space:normal!important;overflow-wrap:anywhere!important;
+  border-radius:11px!important;justify-content:center!important;
+}
+#clyOwnerUserPage #owl>.owr .owactions .owreset{grid-column:1/-1}
+#clyOwnerUserPage #owl>.owr .owactions .owdel{background:#ef444410!important;border-color:#ef444466!important;color:#ef6464!important}
+#clyOwnerUserPage #owl>.owr .owactions .owsuspend{background:#f59e0b12!important}
+#clyOwnerUserPage #owl>.owr .owactions .owunsuspend{background:#14b8a612!important}
+#clyOwnerUserPage #owl>.owr .owdetail{grid-column:1/-1}
+#clyOwnerUserPage #clyOwnerIntro{padding:20px 18px 12px!important}
+#clyOwnerUserPage #clyOwnerIntro h2{font-size:25px!important}
+#clyOwnerUserPage #clyOwnerTabs{padding:10px 12px 14px!important;gap:6px!important}
+#clyOwnerUserPage #clyOwnerTabs button{min-height:66px!important;border-radius:15px!important}
+#clyOwnerUserPage #owstats .cly-ownerstats{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#clyOwnerUserPage #owstats .cly-stat{min-width:0!important;min-height:88px!important;padding:13px!important}
+#clyOwnerUserPage #owstats .cly-stat b{font-size:26px!important}
+@media(max-width:360px){
+ #clyOwnerUserPage #owl>.owr{grid-template-columns:38px minmax(0,1fr)!important;padding:11px!important;column-gap:9px!important}
+ #clyOwnerUserPage #owl>.owr>.owa{width:38px!important;height:38px!important}
+ #clyOwnerUserPage #owl>.owr .owactions button{font-size:10px!important}
+ #clyOwnerUserPage #clyOwnerTabs button{font-size:9px!important}
+}
+</style>
+<script id="chatly-repair-polish-js">
+(()=>{
+  const $=id=>document.getElementById(id);
+  /* Set a DM-only class before the existing renderer runs; messages remain in their own room. */
+  if(typeof render==='function' && !window.__clyDmRenderPatched){
+    window.__clyDmRenderPatched=true;
+    const oldRender=render;
+    render=async function(arr){
+      try{
+        const meta=(Array.isArray(roomDocs)?roomDocs:[]).find(x=>x&&x.id===room);
+        $('chat')?.classList.toggle('cly-private-chat',!!(meta&&(meta.dm===true||String(meta.id||'').toLowerCase().startsWith('dm_'))));
+      }catch(e){}
+      return oldRender.apply(this,arguments);
+    };
+  }
+
+  /* Refresh from the real collections used by this app (docs/users and docs/rooms).
+     The previous lightweight ping could fail independently of the live list poll,
+     producing a misleading bottom toast while cached content remained visible. */
+  if(typeof window.clyRefresh==='function' && !window.__clyRefreshPatched){
+    window.__clyRefreshPatched=true;
+    let running=null,last=0;
+    window.clyRefresh=function(manual){
+      if(running)return running;
+      if(!manual&&Date.now()-last<3000)return Promise.resolve();
+      const btn=$('clyRefresh');btn?.classList.add('spin');
+      running=(async()=>{
+        try{
+          if(!window.SB||!SB.raw)throw new Error('Supabase client is not ready');
+          const [ur,rr]=await Promise.all([
+            SB.raw.from('docs').select('path,data').eq('collection','users').limit(2000),
+            SB.raw.from('docs').select('path,data').eq('collection','rooms').limit(2000)
+          ]);
+          if(ur.error)throw ur.error;
+          if(rr.error)throw rr.error;
+          const freshUsers={};
+          (ur.data||[]).forEach(x=>{if(x&&x.path)freshUsers[x.path.split('/').pop()]=x.data||{}});
+          Object.keys(usersCache||{}).forEach(k=>{if(!Object.prototype.hasOwnProperty.call(freshUsers,k))delete usersCache[k]});
+          Object.assign(usersCache,freshUsers);
+          roomDocs=(rr.data||[]).map(x=>x&&x.data).filter(x=>x&&x.id);
+          if(typeof drawRooms==='function'&&!room)drawRooms();
+          if(room&&typeof resub==='function')resub();
+          last=Date.now();
+          if(manual&&typeof note==='function')note('Chatly is up to date.');
+          try{window.clyReloadUsers&&await window.clyReloadUsers()}catch(e){}
+          return true;
+        }catch(e){
+          if(manual&&typeof note==='function')note('Refresh failed: '+String(e&&e.message||e));
+          return false;
+        }finally{
+          await new Promise(r=>setTimeout(r,300));
+          btn?.classList.remove('spin');running=null;
+        }
+      })();
+      return running;
+    };
+  }
+})();
+</script>
+<!-- ===== end Chatly repair patch ===== -->
+
 </body></html>
