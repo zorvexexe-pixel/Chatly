@@ -34,9 +34,9 @@ form{display:flex;gap:8px;padding:8px;background:var(--panel);border-top:1px sol
 #calls{display:flex}
 #call{position:fixed;inset:0;background:#000;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 #call[hidden]{display:none}
-#rv{width:100%;flex:1;min-height:0;object-fit:cover;background:#111}
+#rv{width:100%;flex:1;min-height:0;object-fit:contain;background:#050505;transform:none!important}#lv{object-fit:cover;aspect-ratio:3/4;max-height:26vh}
 #lv{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top,0px));width:90px;border-radius:10px;background:#222}
-#cs{padding:12px;font-size:16px}
+#cs{padding:12px;font-size:15px;line-height:1.35;text-align:center;max-width:92vw}
 #cb{display:flex;gap:16px;padding:0 0 22px}
 #cb button{border:0;border-radius:24px;padding:12px 24px;font-size:16px;color:#fff;background:#e53935;cursor:pointer}
 #acc{background:#25d366!important}
@@ -769,18 +769,32 @@ function docRef(path){return{
 function colRef(name,flt,lim){const q={
  where(f,op,v){return colRef(name,{f,v},lim)},limit(n){return colRef(name,flt,n)},
  async add(d){const id=rid();const{error}=await sb.from("docs").insert({path:name+"/"+id,collection:name,data:d});if(error)throw error;return{id}},
- onSnapshot(cb,err){const rows=new Map();let t=null;
+ onSnapshot(cb,err){
+  const rows=new Map();let active=true,busy=false,t=null,poll=null;
   const ok=r=>(!flt||(r.data&&r.data[flt.f]===flt.v));
-  const emit=()=>{let a=[...rows.values()];a.sort((x,y)=>(x.data.ts||0)-(y.data.ts||0));if(lim)a=a.slice(-lim);cb({docs:a.map(r=>snap(r.path,r.data))})};
-  const kick=()=>{clearTimeout(t);t=setTimeout(emit,30)};
-  (async()=>{try{let r=sb.from("docs").select("path,data").eq("collection",name).limit(2000);const{data,error}=await r;if(error)throw error;data.filter(ok).forEach(x=>rows.set(x.path,x));emit()}catch(e){err&&err(e)}})();
-  const ch=sb.channel("db-"+name+"-"+rid()).on("postgres_changes",{event:"*",schema:"public",table:"docs",filter:"collection=eq."+name},p=>{if(p.eventType==="DELETE"){rows.delete(p.old.path)}else{const n=p.new;if(ok(n))rows.set(n.path,n);else rows.delete(n.path)}kick()}).subscribe();
-  return()=>{sb.removeChannel(ch)}}};return q}
+  const emit=()=>{if(!active)return;let a=[...rows.values()];a.sort((x,y)=>(x.data.ts||0)-(y.data.ts||0));if(lim)a=a.slice(-lim);try{cb({docs:a.map(r=>snap(r.path,r.data))})}catch(e){console.error("Chatly snapshot callback",e)}};
+  const sync=async()=>{if(!active||busy)return;busy=true;try{
+    const{data,error}=await sb.from("docs").select("path,data").eq("collection",name).limit(2000);
+    if(error)throw error;
+    if(!active)return;
+    const next=new Map();(data||[]).filter(ok).forEach(x=>next.set(x.path,x));
+    rows.clear();next.forEach((v,k)=>rows.set(k,v));emit();
+  }catch(e){if(active&&err)err(e)}finally{busy=false}};
+  const kick=()=>{clearTimeout(t);t=setTimeout(sync,80)};
+  const ch=sb.channel("db-"+name+"-"+rid()).on("postgres_changes",{event:"*",schema:"public",table:"docs",filter:"collection=eq."+name},p=>{
+    if(!active)return;
+    if(p.eventType==="DELETE"){if(p.old&&p.old.path)rows.delete(p.old.path)}
+    else{const n=p.new;if(n&&n.path){if(ok(n))rows.set(n.path,n);else rows.delete(n.path)}}
+    kick();
+  }).subscribe(status=>{if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"||status==="CLOSED"){if(active&&err)err(new Error("Realtime unavailable ("+status+"); background refresh is active."))}});
+  sync();poll=setInterval(sync,2500);
+  return()=>{active=false;clearTimeout(t);clearInterval(poll);sb.removeChannel(ch)};
+ }};return q}
 const db={doc:docRef,collection:name=>colRef(name)};
 const user={async id(){try{const u=JSON.parse(localStorage.getItem("chatly_user")||"null");if(u&&u.name)return u.name.toLowerCase().replace(/[\s\/]/g,"")}catch(e){}return guest},async me(){return{id:await this.id(),name:"Someone"}},async profiles(ids){const o={};ids.forEach(i=>o[i]={name:i});return o}};
 let rch=null;const hs={};
 const room={async emit(t,d){rch&&await rch.send({type:"broadcast",event:t,payload:{peer:peerId,data:d}})},on(t,fn){(hs[t]=hs[t]||[]).push(fn)},peers(){return[{isMe:true,peer:peerId}]}};
-return{raw:sb,db:async()=>db,user:async()=>user,room:async()=>{if(!rch){rch=sb.channel("chatly-signal",{config:{broadcast:{self:false}}});["call","typing"].forEach(t=>rch.on("broadcast",{event:t},m=>{(hs[t]||[]).forEach(f=>f({isMe:false,peer:m.payload.peer,data:m.payload.data}))}));await new Promise(r=>rch.subscribe(st=>{if(st==="SUBSCRIBED")r()}))}return room}}
+return{raw:sb,db:async()=>db,user:async()=>user,room:async()=>{if(!rch){rch=sb.channel("chatly-signal",{config:{broadcast:{self:false}}});["call","typing"].forEach(t=>rch.on("broadcast",{event:t},m=>{(hs[t]||[]).forEach(f=>f({isMe:false,peer:m.payload.peer,data:m.payload.data}))}));await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error("Call signaling timed out. Check Supabase Realtime settings.")),10000);rch.subscribe(st=>{if(st==="SUBSCRIBED"){clearTimeout(timer);resolve()}else if(st==="CHANNEL_ERROR"||st==="TIMED_OUT"||st==="CLOSED"){clearTimeout(timer);reject(new Error("Call signaling unavailable: "+st))}})})}return room}}
 })();
 </script>
 <script>let sbGaveUp=false,notifyReady=false;
@@ -828,10 +842,19 @@ async function render(arr){
   if(atEnd||arr.length<2)box.scrollTop=box.scrollHeight;
 }
 $("f").onsubmit=async e=>{
-  e.preventDefault();const text=$("in").value.trim();if(!text||!room)return;if(dmBlocked()){alert("You blocked this user. Unblock them to send messages.");return}if(dmLocked()){lockMsg();return}$("in").value="";
-  const m={room,text,uid:me.id,name:me.name,ts:Date.now()};if(replyTo){m.re=replyTo;replyTo=null;$("rbar").hidden=true}
-  if(db){try{await db.collection("messages").add(m)}catch(err){$("note").hidden=false;$("note").textContent="Couldn’t send – you may need to sign in or have edit access."}}
-  else{local.push(m);render(local.filter(x=>x.room===room))}
+  e.preventDefault();const input=$("in"),text=input.value.trim();if(!text||!room)return;
+  if(dmBlocked()){alert("You blocked this user. Unblock them to send messages.");return}
+  if(dmLocked()){lockMsg();return}
+  const m={room,text,uid:me.id,name:me.name,ts:Date.now()};if(replyTo)m.re=replyTo;
+  const send=$("send");send.disabled=true;
+  try{
+    if(db){await db.collection("messages").add(m)}
+    else{local.push(m);render(local.filter(x=>x.room===room))}
+    input.value="";replyTo=null;$("rbar").hidden=true;
+  }catch(err){
+    $("note").hidden=false;$("note").textContent="Message not sent: "+((err&&err.message)||"Check your connection and database permissions.");
+    input.focus();
+  }finally{send.disabled=false}
 };
 function linkify(s){return esc(s).replace(/https?:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`)}
 $("att").onclick=()=>{if(dmBlocked()){alert("You blocked this user.");return}if(dmLocked()){lockMsg();return}$("fi").click()};
@@ -852,12 +875,24 @@ const ICE={iceServers:[{urls:["stun:stun.l.google.com:19302","stun:stun1.l.googl
 const myPeer=()=>{const p=R.peers().find(x=>x.isMe);return p&&p.peer};
 const sig=d=>R.emit("call",d).catch(()=>{});
 function showCall(t,acc){$("call").hidden=false;$("cs").textContent=t;$("acc").hidden=!acc}
-function cleanup(t){if(pc)pc.close();pc=null;if(stream)stream.getTracks().forEach(x=>x.stop());stream=null;peerId=null;pending=null;$("rv").srcObject=null;$("lv").srcObject=null;$("call").hidden=true;if(t){$("note").hidden=false;$("note").textContent=t}}
-async function media(v){stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1},video:v?{facingMode:"user",width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30,max:30}}:false});$("lv").srcObject=stream;$("lv").style.display=v?"block":"none"}
-function mkpc(){pc=new RTCPeerConnection(ICE);stream.getTracks().forEach(t=>pc.addTrack(t,stream));
-  pc.ontrack=e=>{$("rv").srcObject=e.streams[0]};
-  pc.onicecandidate=e=>{if(e.candidate)sig({t:"ice",to:peerId,c:e.candidate.toJSON()})};
-  pc.onconnectionstatechange=()=>{const s=pc&&pc.connectionState;if(s==="connected"){$("cs").textContent="Connected";tuneCall()}if(s==="failed")$("cs").textContent="Connection failed – network may block calls"}}
+function cleanup(t){if(pc){pc.ontrack=null;pc.close()}pc=null;if(stream)stream.getTracks().forEach(x=>x.stop());stream=null;peerId=null;pending=null;$("rv").pause();$("lv").pause();$("rv").srcObject=null;$("lv").srcObject=null;$("call").hidden=true;if(t){$("note").hidden=false;$("note").textContent=t}}
+async function media(v){
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("Camera and microphone require HTTPS and browser permission.");
+ const constraints={audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:{ideal:1},sampleRate:{ideal:48000}},video:v?{facingMode:{ideal:"user"},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30,max:30}}:false};
+ stream=await navigator.mediaDevices.getUserMedia(constraints);
+ const lv=$("lv");lv.srcObject=stream;lv.style.display=v?"block":"none";try{await lv.play()}catch(_){}
+}
+function mkpc(){
+ pc=new RTCPeerConnection(ICE);
+ stream.getTracks().forEach(t=>pc.addTrack(t,stream));
+ pc.ontrack=e=>{
+  const rv=$("rv"),remote=e.streams&&e.streams[0];
+  if(remote&&rv.srcObject!==remote){rv.srcObject=remote;rv.muted=false;rv.volume=1;rv.play().catch(()=>{$("cs").textContent="Tap the call screen once to enable audio"})}
+ };
+ pc.onicecandidate=e=>{if(e.candidate&&peerId)sig({t:"ice",to:peerId,c:e.candidate.toJSON()})};
+ pc.oniceconnectionstatechange=()=>{if(!pc)return;const st=pc.iceConnectionState;if(st==="checking")$("cs").textContent="Connecting media…";if(st==="failed")$("cs").textContent="Media connection failed – retry the call or change network";if(st==="disconnected")$("cs").textContent="Network interrupted…"};
+ pc.onconnectionstatechange=()=>{const s=pc&&pc.connectionState;if(s==="connected"){$("cs").textContent="Connected";tuneCall()}if(s==="failed")$("cs").textContent="Connection failed – network may block calls"};
+}
 async function startCall(v){if(!R||pc||pending||!room)return;try{await media(v)}catch(e){cleanup("Camera or microphone isn’t available here.");return}
   showCall(v?"Video calling… waiting for someone to join":"Calling… waiting for someone to join",false);sig({t:"invite",room,v});callLoop(v)}
 $("ac").onclick=()=>startCall(false);$("vc").onclick=()=>startCall(true);
@@ -1545,8 +1580,10 @@ document.addEventListener("click",async e=>{const b=e.target.closest&&e.target.c
 /* ===== calls: ringtone, ringback, retries, push, quality ===== */
 function callOk(id){try{return !!allRooms().find(x=>x.id===id)}catch(e){return false}}
 async function flushIce(){const q=pc&&pc._q;if(!q)return;pc._q=null;for(const c of q){try{await pc.addIceCandidate(c)}catch(e){}}}
-function tuneCall(){try{pc.getSenders().forEach(se=>{if(!se.track)return;const p=se.getParameters();if(!p.encodings||!p.encodings.length)p.encodings=[{}];
-  if(se.track.kind==="video"){p.encodings[0].maxBitrate=1800000;p.degradationPreference="maintain-framerate"}else p.encodings[0].maxBitrate=64000;se.setParameters(p).catch(()=>{})})}catch(e){}}
+function tuneCall(){try{if(!pc)return;pc.getSenders().forEach(se=>{if(!se.track)return;const p=se.getParameters();if(!p.encodings||!p.encodings.length)p.encodings=[{}];
+  if(se.track.kind==="video"){p.encodings[0].maxBitrate=1500000;p.encodings[0].maxFramerate=30;p.degradationPreference="balanced"}
+  else if(se.track.kind==="audio"){p.encodings[0].maxBitrate=96000}
+  se.setParameters(p).catch(()=>{})})}catch(e){}}
 var _ac=null,_rt=null,_rk="",_cl=null;
 function acx(){try{if(!_ac)_ac=new(window.AudioContext||window.webkitAudioContext)();if(_ac.state==="suspended")_ac.resume()}catch(e){}return _ac}
 function tone(f,t0,d,v,ty){const c=_ac,o=c.createOscillator(),g=c.createGain();o.type=ty||"triangle";o.frequency.value=f;
