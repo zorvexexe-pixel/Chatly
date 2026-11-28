@@ -1056,9 +1056,7 @@ function fillProfile(){const u=uname();$("st1").textContent=allRooms().length;$(
 $("pf").onclick=()=>{$("pferr").textContent="";fillProfile();$("prof").hidden=false};
 $("pfx").onclick=()=>{$("prof").hidden=true};
 $("pfch").onclick=()=>$("pfi").click();
-$("pfi").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const im=new Image();im.onload=async()=>{
-  const c=document.createElement("canvas");c.width=c.height=160;const k=Math.max(160/im.width,160/im.height),w=im.width*k,h=im.height*k;c.getContext("2d").drawImage(im,(160-w)/2,(160-h)/2,w,h);
-  await upUser({photo:c.toDataURL("image/jpeg",.8)});fillProfile();$("pferr").textContent="Photo updated."};im.src=URL.createObjectURL(f)};
+$("pfi").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;cropAvatar(f,async u=>{try{await upUser({photo:u});fillProfile();$("pferr").textContent="Photo updated."}catch(err){alert("Couldn’t save photo: "+((err&&err.message)||err))}})};
 $("pfsh").onclick=()=>{const t=$("pfs").value;if(navigator.share)navigator.share({text:t}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>{$("pferr").textContent="Copied. Send it to your friend."}).catch(()=>{$("pfs").select()});else $("pfs").select()};
 $("pfbl").onclick=async e=>{const x=e.target.dataset.ub;if(!x)return;await upUser({blocked:myBlocked().filter(y=>y!==x)});fillProfile()};
 function setTab(t){window._tab=t;const p=t==="profile",ib=t==="inbox";$("tc").classList.toggle("on",t==="chats");$("ti").classList.toggle("on",ib);$("tp").classList.toggle("on",p);if(p){$("pferr").textContent="";fillProfile()}$("prof").hidden=!p;if(!p){$("fab").style.display=ib?"none":"";$("sbar").style.display=ib?"none":"";drawRooms()}}
@@ -1405,7 +1403,7 @@ $("npy").onclick=()=>{$("npop").hidden=true;let once=0;const done=()=>{if(once++
 /* ===== banner crop (drag to move, pinch / slider to zoom) ===== */
 (function(){
   const M=$("crp"),cv=$("crpc"),ctx=cv.getContext("2d"),zr=$("crpz").querySelector("input"),ap=$("crpa");
-  let im=null,W=0,H=0,dpr=1,fw=0,fh=0,fx=0,fy=0,s=1,smin=1,ox=0,oy=0,cb=null,url="";
+  let im=null,W=0,H=0,dpr=1,fw=0,fh=0,fx=0,fy=0,s=1,smin=1,ox=0,oy=0,cb=null,url="",AR=3;
   const pts=new Map();let pd=0;
   function clamp(){const mx=Math.max(0,(im.width*s-fw)/2),my=Math.max(0,(im.height*s-fh)/2);ox=Math.min(mx,Math.max(-mx,ox));oy=Math.min(my,Math.max(-my,oy))}
   function draw(){if(!im)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
@@ -1428,16 +1426,16 @@ $("npy").onclick=()=>{$("npop").hidden=true;let once=0;const done=()=>{if(once++
   $("crpx").onclick=close;
   ap.onclick=()=>{if(!im||!cb)return;ap.disabled=true;
     setTimeout(()=>{let out="";
-      for(const OW of [900,720,600]){const OH=OW/3,r=OW/fw,c=document.createElement("canvas");c.width=OW;c.height=OH;
+      for(const OW of (AR===1?[320,256,192]:[900,720,600])){const OH=OW/AR,r=OW/fw,c=document.createElement("canvas");c.width=OW;c.height=OH;
         c.getContext("2d").drawImage(im,(fw/2+ox-im.width*s/2)*r,(fh/2+oy-im.height*s/2)*r,im.width*s*r,im.height*s*r);
         let q=.85;out=c.toDataURL("image/jpeg",q);while(out.length>90000&&q>.4){q-=.1;out=c.toDataURL("image/jpeg",q)}
         if(out.length<=90000)break}
       const f=cb;close();ap.disabled=false;f(out)},30)};
-  window.cropBanner=function(file,callback){const i=new Image();url=URL.createObjectURL(file);
+  window.cropAvatar=(f,c)=>window.cropBanner(f,c,1);window.cropBanner=function(file,callback,ar){AR=ar||3;document.querySelector("#crph span").textContent=AR===1?"Crop photo":"Crop banner";const i=new Image();url=URL.createObjectURL(file);
     i.onerror=()=>{alert("Couldn’t read this image");if(url){URL.revokeObjectURL(url);url=""}};
     i.onload=()=>{im=i;cb=callback;M.hidden=false;dpr=window.devicePixelRatio||1;
       const r=$("crps").getBoundingClientRect();W=r.width;H=r.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);
-      fw=Math.min(W-24,640);fh=fw/3;fx=(W-fw)/2;fy=(H-fh)/2;smin=Math.max(fw/im.width,fh/im.height);s=smin;ox=oy=0;zr.value=1;draw()};
+      fw=Math.min(W-24,AR===1?Math.min(340,H-120):640);fh=fw/AR;fx=(W-fw)/2;fy=(H-fh)/2;smin=Math.max(fw/im.width,fh/im.height);s=smin;ox=oy=0;zr.value=1;draw()};
     i.src=url};
 })();
 
@@ -3317,7 +3315,7 @@ async function share(){
 }
 function add(){const cb=document.getElementById("cb");if(!cb||document.getElementById("cshare"))return;
  const b=document.createElement("button");b.id="cshare";b.type="button";b.setAttribute("aria-label","Share screen");b.innerHTML=SH;b.onclick=share;cb.insertBefore(b,document.getElementById("end"))}
-add();setTimeout(add,1500);
+
 document.getElementById("end").addEventListener("click",stop);
 // message size -> general settings
 function size(n){let st=document.getElementById("cly-ms");if(!st){st=document.createElement("style");st.id="cly-ms";document.head.appendChild(st)}st.textContent="#msgs .m{font-size:"+n+"px!important}"}
@@ -3372,16 +3370,18 @@ const $=id=>document.getElementById(id);
 const P_={mic:"M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z",cam:"M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11z",sh:"M20 18c1.1 0 2-.9 2-2V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2H0v2h24v-2h-4zM4 6h16v10H4V6zm8 1-4 4h3v4h2v-4h3l-4-4z",end:"M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z",add:"M15 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2zm9 4c-2.7 0-8 1.3-8 4v2h16v-2c0-2.7-5.3-4-8-4z",sp:"M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z",chat:"M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z",dn:"M7.4 8.6 12 13.2l4.6-4.6L18 10l-6 6-6-6z"};
 const I=k=>'<svg viewBox="0 0 24 24"><path d="'+P_[k]+'"/></svg>';
 let G=null,inc=null,AX=null,rid=()=>Math.random().toString(36).slice(2)+Date.now().toString(36);
-function unlock(){try{AX=AX||new(window.AudioContext||window.webkitAudioContext)();if(AX.state!=="running")AX.resume()}catch(e){}}
+function unlock(){try{if(!AX){AX=new(window.AudioContext||window.webkitAudioContext)();const m=AX.createGain();m.gain.value=.9;const cp=AX.createDynamicsCompressor();const dl=AX.createDelay(.5);dl.delayTime.value=.17;const fb=AX.createGain();fb.gain.value=.28;const lp=AX.createBiquadFilter();lp.type="lowpass";lp.frequency.value=2600;const wet=AX.createGain();wet.gain.value=.32;m.connect(cp);m.connect(dl);dl.connect(lp);lp.connect(fb);fb.connect(dl);lp.connect(wet);wet.connect(cp);cp.connect(AX.destination);AX.out=m}if(AX.state!=="running")AX.resume()}catch(e){}}
 ["pointerdown","touchstart","click","keydown"].forEach(e=>document.addEventListener(e,unlock,{passive:true}));
-function tone(seq,d,v){try{unlock();const c=AX;let t=c.currentTime+.02;seq.forEach(f=>{[["sine",1],["triangle",.45]].forEach(([ty,k])=>{const o=c.createOscillator(),g=c.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime((v||.6)*k,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d+.02)});t+=d*.85})}catch(e){}}
-const S={join:()=>tone([587,880],.16),leave:()=>tone([880,587,440],.14),mute:()=>tone([440,330],.12),unmute:()=>tone([440,660],.12),ring:()=>tone([784,988,784,988],.2,.7)};
+function bell(f,t,d,v){const c=AX,lp=c.createBiquadFilter();lp.type="lowpass";lp.frequency.value=4200;lp.connect(AX.out);[[1,1],[2.01,.3],[3.02,.1]].forEach(([k,a])=>{const o=c.createOscillator(),g=c.createGain();o.type="sine";o.frequency.value=f*k;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v*a,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(lp);o.start(t);o.stop(t+d+.05)})}
+function pop(f1,f2,t,v){const c=AX,o=c.createOscillator(),g=c.createGain();o.type="sine";o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+.07);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+.13);o.connect(g);g.connect(AX.out);o.start(t);o.stop(t+.16)}
+function seq(fs,gap,d,v){try{unlock();const t=AX.currentTime+.03;fs.forEach((f,i)=>bell(f,t+i*gap,d,v))}catch(e){}}
+const S={join:()=>seq([523.25,783.99],.11,.55,.4),leave:()=>seq([783.99,523.25],.11,.5,.36),mute:()=>{try{unlock();pop(420,190,AX.currentTime+.02,.5)}catch(e){}},unmute:()=>{try{unlock();pop(300,640,AX.currentTime+.02,.5)}catch(e){}},ring:()=>seq([659.25,783.99,987.77,783.99,659.25],.15,.6,.38)};
 const send=d=>{try{R.emit("call",d).catch(()=>{})}catch(e){}};
 const who=()=>({u:uname(),name:(prof&&prof.name)||uname()});
 const nP=()=>Object.keys(G.p).length;
 // UI
 const ui=document.createElement("div");ui.id="gc";ui.hidden=true;
-ui.innerHTML='<div id="gct"><button id="gcmin">'+I("dn")+'</button><button id="gcname"></button><button id="gcsp" class="on">'+I("sp")+'</button><button id="gcadd">'+I("add")+'</button><button id="gcchat">'+I("chat")+'</button></div><div id="gctm"></div><div id="gcg"></div><button id="gcaddc"><b>Add people to Voice Chat</b><small>Let the group know you are here!</small></button><div id="gcx"><button id="gcflip">🔄 Flip camera</button><button id="gcfl">🔦 Flash</button></div><div id="gcb"><button id="gccam">'+I("cam")+'</button><button id="gcmic">'+I("mic")+'</button><button id="gcsh">'+I("sh")+'</button><button id="gcend">'+I("end")+'</button></div>';
+ui.innerHTML='<div id="gct"><button id="gcmin">'+I("dn")+'</button><button id="gcname"></button><button id="gcsp" class="on">'+I("sp")+'</button><button id="gcadd">'+I("add")+'</button><button id="gcchat">'+I("chat")+'</button></div><div id="gctm"></div><div id="gcg"></div><button id="gcaddc"><b>Add people to Voice Chat</b><small>Let the group know you are here!</small></button><div id="gcx"><button id="gcflip">🔄 Flip camera</button><button id="gcfl">🔦 Flash</button></div><div id="gcb"><button id="gccam">'+I("cam")+'</button><button id="gcmic">'+I("mic")+'</button><button id="gcend">'+I("end")+'</button></div>';
 document.body.appendChild(ui);
 const pill=document.createElement("button");pill.id="gcpill";pill.hidden=true;document.body.appendChild(pill);
 const pk=document.createElement("div");pk.id="gpk";pk.hidden=true;document.body.appendChild(pk);
@@ -3390,7 +3390,7 @@ function render(){if(!G)return;const g=$("gcg"),all=[{k:"me",u:uname(),name:"You
  Object.values(G.p).forEach(P=>P.au&&(P.au.muted=!G.spk));$("gcx").classList.toggle("show",!!G.cam&&G.vt===G.cam);g.className=all.length>1?"n2":"n1";
  g.innerHTML=all.map((t,i)=>'<div class="gt"><video autoplay playsinline></video><div class="gav">'+avatar(t.u,t.name,110)+'</div><span class="gn">'+(t.self&&G.muted?"🔇 ":"")+esc(t.name)+'</span></div>').join("");
  [...g.children].forEach((el,i)=>{const t=all[i],v=el.querySelector("video");v.srcObject=t.ms;v.muted=true;const has=t.self?!!G.vt:t.ms.getVideoTracks().some(x=>!x.muted&&x.readyState==="live");v.style.display=has?"block":"none";el.querySelector(".gav").style.display=has?"none":"flex";v.play().catch(()=>{})});
- $("gcname").textContent=titleOf(G.room);$("gcmic").classList.toggle("off",!!G.muted);$("gccam").classList.toggle("off",!G.vt||G.vt===G.scr);$("gcsh").classList.toggle("on",!!G.scr);
+ $("gcname").textContent=titleOf(G.room);$("gcmic").classList.toggle("off",!!G.muted);$("gccam").classList.toggle("off",!G.vt||G.vt===G.scr);
  $("gcsp").classList.toggle("on",!!G.spk);$("gcaddc").style.display=nP()>=1&&all.length>3?"none":"flex"}
 function tick(){if(!G)return;const s=Math.floor((Date.now()-G.ts)/1000),f=n=>String(n).padStart(2,"0"),t=f(Math.floor(s/60))+":"+f(s%60);$("gctm").textContent=nP()?t:"Calling… waiting for someone to join";pill.textContent="Tap to return to call · "+t}
 async function media(v){if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw 0;const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:v?{facingMode:"user"}:false});return s}
@@ -3431,9 +3431,6 @@ $("gcfl").onclick=async()=>{const t=G.cam;if(!t)return;try{const cap=t.getCapabi
 $("gcsp").onclick=()=>{G.spk=!G.spk;render()};
 $("gcmic").onclick=()=>{const t=G.stream.getAudioTracks()[0];if(!t)return;t.enabled=!t.enabled;G.muted=!t.enabled;(G.muted?S.mute:S.unmute)();render()};
 $("gccam").onclick=async()=>{if(G.cam){G.cam.stop();G.cam=null;setV(G.scr||null)}else{try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"}});G.cam=s.getVideoTracks()[0];if(!G.scr)setV(G.cam);else render()}catch(e){alert("Camera isn’t available")}}};
-$("gcsh").onclick=async()=>{if(G.scr){G.scr.stop();G.scr=null;setV(G.cam||null);return}
- if(!navigator.mediaDevices.getDisplayMedia){alert("Screen share isn’t supported on this browser.");return}
- try{const s=await navigator.mediaDevices.getDisplayMedia({video:true});G.scr=s.getVideoTracks()[0];G.scr.onended=()=>{if(G&&G.scr){G.scr=null;setV(G.cam||null)}};setV(G.scr)}catch(e){}};
 function picker(){const r=allRooms().find(x=>x.id===G.room),m=new Set((r&&r.members)||[]);Object.keys(usersCache).forEach(k=>{if(isFriend(k))m.add(k)});m.delete(uname());
  const l=[...m].filter(k=>!Object.values(G.p).some(P=>P.u===k));
  pk.innerHTML='<div><b>Add people to call</b>'+(l.length?l.map(k=>'<div class="r">'+avatar(k,(usersCache[k]||{}).name||k,40)+'<span>'+esc((usersCache[k]||{}).name||k)+'</span><button data-u="'+esc(k)+'">Add</button></div>').join(""):'<p>No friends to add yet.</p>')+'</div>';pk.hidden=false;
@@ -3444,4 +3441,74 @@ $("gcadd").onclick=$("gcaddc").onclick=picker;
 const iv=setInterval(()=>{if(typeof R!=="undefined"&&R){clearInterval(iv);R.on("call",onMsg)}},400);
 })();
 </script>
-</body></html>
+<style id="cly-tt">
+#czw button:not([data-w="off"]){display:none!important}
+#chat .m,#chat .m.me{border-radius:22px!important;padding:10px 15px!important;box-shadow:none!important;border:0!important;backdrop-filter:none!important;background-image:none!important;filter:none!important}
+#chat .m{background:color-mix(in srgb,var(--text) 9%,var(--panel))!important;color:var(--text)!important}
+#chat .m.me{background:linear-gradient(135deg,#1b8cff,#2f6bff)!important;color:#fff!important}
+#chat .m.me .t{color:#ffffffb8!important}
+#chat .m::before,#chat .m::after{background-image:none!important}
+</style>
+<script id="cly-tt">
+(function(){
+const $=id=>document.getElementById(id);
+function clean(){const c=$("chat");if(c){c.removeAttribute("data-cly-b2");c.removeAttribute("data-cly-shape")}
+ const z=$("cz");if(z){["czc","czh","b2p"].forEach(id=>{const e=$(id);if(e)e.style.display="none"});
+  z.querySelectorAll(".czs").forEach(l=>{if(!/wallpaper/i.test(l.textContent))l.style.display="none"});
+  [...$("czb").children].forEach(e=>{if(!/^(czw)$/.test(e.id)&&!e.classList.contains("czh")&&!e.classList.contains("czs")&&e.id!=="czr"&&e.tagName!=="BUTTON")e.style.display="none"});
+  const off=z.querySelector('#czw [data-w="off"]');if(off&&off.textContent!=="Default")off.textContent="Default";
+  const pl=z.querySelector("#czw .pl");if(pl&&pl.firstChild&&pl.firstChild.nodeValue==="+")pl.firstChild.nodeValue="Album"}
+ const sel=$("clyBubble");if(sel){sel.style.display="none";const p=sel.previousElementSibling;if(p&&/bubble/i.test(p.textContent))p.style.display="none"}}
+clean();
+new MutationObserver(clean).observe(document.body,{childList:true,subtree:true});
+const c=$("chat");if(c)new MutationObserver(clean).observe(c,{attributes:true,attributeFilter:["data-cly-b2","data-cly-shape"]});
+})();
+</script>
+<style id="cly-tt2">
+#msgs{gap:3px!important}
+#chat .m,#chat .m.me{max-width:78%!important;font-size:16px;line-height:1.35;padding:9px 14px 7px!important;border-radius:20px!important;box-shadow:0 1px 1px #0000001a!important}
+#chat .m{background:color-mix(in srgb,var(--text) 8%,var(--panel))!important}
+#chat .m.me{background:linear-gradient(180deg,#34a0ff,#1f6bff)!important;box-shadow:0 1px 2px #1f6bff55!important}
+#chat .m:not(.me)+.m:not(.me){border-top-left-radius:7px!important}
+#chat .m:not(.me):has(+ .m:not(.me)){border-bottom-left-radius:7px!important}
+#chat .m.me+.m.me{border-top-right-radius:7px!important}
+#chat .m.me:has(+ .m.me){border-bottom-right-radius:7px!important}
+#chat .m .t{font-size:10.5px!important;opacity:.7;margin-top:3px}
+#chat .m .n{font-size:12px;font-weight:600;margin-bottom:2px;color:#1f9cff!important}
+#chat .m .q{background:#00000014!important;border-radius:12px!important;border-left:3px solid #ffffffb0!important;padding:6px 10px!important}
+#chat .m:not(.me) .q{border-left-color:#1f6bff!important}
+#chat .m img,#chat .m video{border-radius:14px!important}
+#chat .m.emo{background:none!important;box-shadow:none!important;font-size:44px;padding:0 4px!important}
+</style><style id="cly-rx">
+#rxplus{width:40px;height:40px;border-radius:50%;border:0;background:color-mix(in srgb,var(--text) 10%,var(--panel));color:var(--text);font-size:24px;line-height:1;cursor:pointer;align-self:center}
+#rxmore{padding:8px 4px;border-bottom:1px solid var(--line);margin-bottom:4px}
+#rxmore[hidden]{display:none}
+#rxgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;max-height:190px;overflow:auto}
+#rxgrid button{font-size:26px;background:none;border:0;padding:4px 0;cursor:pointer}
+#rxin{width:100%;margin-top:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:20px;padding:9px 14px;font:inherit;outline:0}
+</style>
+<script id="cly-rx">
+(function(){
+const $=id=>document.getElementById(id),row=$("rxrow"),sh=$("sheet");if(!row||!sh)return;
+const E="😀 😂 🤣 😍 🥰 😘 😎 🤩 🥳 😇 🙂 😉 😋 🤔 🙄 😴 😢 😭 😡 🤯 😱 🥺 😅 🤗 🙏 👏 🙌 💪 👌 ✌️ 🤞 👀 🔥 ✨ 💯 🎉 ❤️ 🧡 💛 💚 💙 💜 🖤 🤍 💔 💖 💕 😈 💀 👻 🤡 🫶 🫡 🤝 👊 👍 👎 🍕 🍔 🍟 ☕ 🎂 🎶 ⚡ 🌹 🌈 ⭐ 🚀".split(" ");
+const b=document.createElement("button");b.type="button";b.id="rxplus";b.setAttribute("aria-label","More emojis");b.textContent="+";row.appendChild(b);
+const m=document.createElement("div");m.id="rxmore";m.hidden=true;m.innerHTML='<div id="rxgrid">'+E.map(x=>'<button type="button" data-x="'+x+'">'+x+'</button>').join("")+'</div><input id="rxin" placeholder="Type any emoji from your keyboard" autocomplete="off">';
+row.after(m);
+function pick(x){if(!x)return;sh.hidden=true;m.hidden=true;react(sel,x)}
+b.onclick=e=>{e.stopPropagation();m.hidden=!m.hidden};
+m.onclick=e=>{const t=e.target.closest("button");if(t)pick(t.dataset.x)};
+$("rxin").oninput=e=>{const v=e.target.value.trim();if(!v)return;const g=window.Intl&&Intl.Segmenter?[...new Intl.Segmenter(undefined,{granularity:"grapheme"}).segment(v)].map(s=>s.segment)[0]:[...v][0];e.target.value="";pick(g)};
+new MutationObserver(()=>{if(sh.hidden)m.hidden=true}).observe(sh,{attributes:true,attributeFilter:["hidden"]});
+})();
+</script>
+<script id="cly-chips">
+(function(){
+const $=id=>document.getElementById(id);
+chipApply=function(){const c=$("chips");if(!c)return;const f=window._chip,inbox=window._tab==="inbox",q=$("sq")&&$("sq").value.trim();c.style.display=(inbox||q)?"none":"";const on=!inbox&&!q&&f;
+ document.querySelectorAll("#list .room[data-r]").forEach(el=>{const r=allRooms().find(x=>x.id===el.dataset.r);el.style.display=(!on||(r&&(f==="dm"?r.dm:!r.dm)))?"":"none"})};
+const l=$("list");if(l)new MutationObserver(()=>{try{chipApply()}catch(e){}}).observe(l,{childList:true});
+const c=$("chips");if(c)c.addEventListener("click",()=>{try{chipApply()}catch(e){}});
+try{chipApply()}catch(e){}
+})();
+</script>
+<style>#crp[hidden]{display:none!important}#crp:not([hidden]){display:flex!important;z-index:2147483000!important}</style></body></html>
