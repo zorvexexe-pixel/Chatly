@@ -3924,7 +3924,7 @@ const toLocal=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T
 const fmt=t=>new Date(t).toLocaleString([],{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
 const title=r=>{try{return titleOf(r)}catch(e){return r}};
 const f=$("f");if(!f||!$("send"))return;
-let SV=[],svOk=null;
+let SV=[],svOk=null,dT=null,dD=null;
 const tb=()=>SB.raw.from("scheduled_messages");
 const mid=()=>(typeof me!=="undefined"&&me&&me.id&&me.id!=="local")?me.id:null;
 async function svLoad(){const u=mid();if(!u){return}try{const r=await tb().select("*").eq("uid",u).order("send_at",{ascending:true}).limit(200);if(r.error)throw r.error;SV=r.data||[];svOk=true}catch(e){svOk=false;SV=[]}}
@@ -3944,14 +3944,16 @@ function draw(){
   const banner=svOk===true?'<small style="color:#25a55a">✓ Server schedule on: app band ho tab bhi message jayega</small>':svOk===false?'<small style="color:#e08a00">Server SQL setup nahi mila, abhi schedule sirf is phone par chalega (app khula ho tab)</small>':'<small style="color:var(--sub)">Checking server…</small>';
   sh.innerHTML='<div class="pn"><h3>Schedule message<button id="schx" aria-label="Close">✕</button></h3>'+banner
    +'<div class="rw"><div><b>Scheduling</b><small>Off karne par koi scheduled message nahi jayega</small></div><label class="sw"><input type="checkbox" id="schm" '+(master()?'checked':'')+'><i></i></label></div>'
-   +'<textarea id="scht" placeholder="Message likho…">'+e_($("in").value||"")+'</textarea>'
-   +'<input type="datetime-local" id="schd" value="'+toLocal(new Date(Math.ceil((Date.now()+120000)/60000)*60000))+'">'
+   +'<textarea id="scht" placeholder="Message likho…">'+e_(dT!==null?dT:($("in").value||""))+'</textarea>'
+   +'<input type="datetime-local" id="schd" value="'+(dD||toLocal(new Date(Math.ceil((Date.now()+120000)/60000)*60000)))+'">'
    +'<button class="go" id="schgo">Schedule for '+e_(room?title(room):"this chat")+'</button>'
    +(up.length?'<div class="lb">Scheduled</div>'+up.map(row).join(""):'')
    +(dn.length?'<div class="lb">Recently sent</div>'+dn.map(row).join(""):'')+'</div>';
 }
-async function open(){if(!room)return;draw();sh.hidden=false;await svLoad();badge();if(!sh.hidden){const t=$("scht")?$("scht").value:"",d=$("schd")?$("schd").value:"";draw();if($("scht"))$("scht").value=t;if($("schd")&&d)$("schd").value=d}}
+async function open(){if(!room)return;dT=null;dD=null;draw();sh.hidden=false;await svLoad();badge();if(!sh.hidden){const a=document.activeElement;if(!(a&&(a.id==="scht"||a.id==="schd")))draw()}}
 b.onclick=open;
+sh.addEventListener("input",ev=>{if(ev.target.id==="scht")dT=ev.target.value;else if(ev.target.id==="schd")dD=ev.target.value});
+sh.addEventListener("change",ev=>{if(ev.target.id==="schd")dD=ev.target.value});
 sh.addEventListener("click",async ev=>{
   if(ev.target===sh||ev.target.id==="schx"){sh.hidden=true;return}
   const it=ev.target.closest(".it");
@@ -3969,7 +3971,7 @@ sh.addEventListener("click",async ev=>{
       if(r.error){alert("Server error: "+r.error.message);return}
       await svLoad();
     }else{const L=load();L.push({id:Math.random().toString(36).slice(2)+Date.now().toString(36),room,text:t,at,on:true,done:false});save(L)}
-    $("in").value="";badge();draw();
+    $("in").value="";dT=null;dD=null;badge();draw();
   }
 });
 sh.addEventListener("change",async ev=>{
@@ -4006,7 +4008,7 @@ async function run(){
       await svLoad();
     }
   }catch(e){}
-  busy=false;badge();if(!sh.hidden&&document.activeElement&&document.activeElement.id!=="scht")draw();
+  busy=false;badge();if(!sh.hidden&&document.activeElement&&document.activeElement.id!=="scht"&&document.activeElement.id!=="schd")draw();
 }
 setInterval(run,5000);setInterval(()=>svLoad().then(badge),20000);setInterval(badge,3000);
 setTimeout(async()=>{await svLoad();badge();run()},2500);
