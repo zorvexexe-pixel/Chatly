@@ -4192,7 +4192,7 @@ function head(){
   const o=other(),t=(typeof titleOf==="function"?titleOf(room):room);
   $("cin").textContent=t;
   if(o){$("ciav").innerHTML=avatar(o,t,132);$("ciu").textContent="@"+o}
-  else{const r=allRooms().find(x=>x.id===room);$("ciav").innerHTML='<div class="av" style="width:132px;height:132px;font-size:56px">'+E((t||"?")[0].toUpperCase())+'</div>';$("ciu").textContent=r&&r.members?r.members.length+" members":""}
+  else{const r=allRooms().find(x=>x.id===room);$("ciav").innerHTML='<div class="av" style="width:132px;height:132px;font-size:56px">'+E((t||"?")[0].toUpperCase())+'</div>';$("ciu").textContent=r&&r.members?r.members.length+(r.members.length===1?" member":" members"):""}
   muteUi();
 }
 function muted(){try{return !!czGet().muted}catch(e){return false}}
@@ -4202,13 +4202,13 @@ function body(){
   ci.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x.dataset.t===tab));
   if(tab==="media"){
     const L=A.filter(m=>(typeof m.img==="string"&&m.img.startsWith("data:image/"))||isVid(m));
-    b.innerHTML=L.length?'<div id="cigrid">'+L.map(m=>isVid(m)?'<div class="t v" data-id="'+E(mid(m))+'">🎬<br>'+E((m.file.name||"").slice(0,18))+'</div>':'<div class="t" data-id="'+E(mid(m))+'" data-i="1"><img loading="lazy" src="'+E(m.img)+'" alt=""></div>').join("")+'</div>':'<div class="ciemp">Is chat mein abhi koi photo ya video nahi hai</div>';
+    b.innerHTML=L.length?'<div id="cigrid">'+L.map(m=>isVid(m)?'<div class="t v" data-id="'+E(mid(m))+'"><svg class="cxvi" viewBox="0 0 24 24"><path d="M4 6h10a2 2 0 0 1 2 2v1.5l4-2.5v10l-4-2.5V16a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/></svg><br>'+E((m.file.name||"").slice(0,18))+'</div>':'<div class="t" data-id="'+E(mid(m))+'" data-i="1"><img loading="lazy" src="'+E(m.img)+'" alt=""></div>').join("")+'</div>':'<div class="ciemp">No photos or videos in this chat yet</div>';
   }else if(tab==="files"){
     const L=A.filter(m=>m.file&&m.file.id&&!isVid(m));
-    b.innerHTML=L.length?'<div id="cilist">'+L.map(m=>'<div class="r" data-id="'+E(mid(m))+'"><span class="fi">📄</span><div><b>'+E(m.file.name||"File")+'</b><small>'+(m.file.size?Math.max(1,Math.round(m.file.size/1024))+" KB · ":"")+new Date(m.ts||0).toLocaleDateString([],{day:"numeric",month:"short"})+'</small></div></div>').join("")+'</div>':'<div class="ciemp">Koi file nahi mili</div>';
+    b.innerHTML=L.length?'<div id="cilist">'+L.map(m=>'<div class="r" data-id="'+E(mid(m))+'"><span class="fi"><svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></span><div><b>'+E(m.file.name||"File")+'</b><small>'+(m.file.size?Math.max(1,Math.round(m.file.size/1024))+" KB · ":"")+new Date(m.ts||0).toLocaleDateString([],{day:"numeric",month:"short"})+'</small></div></div>').join("")+'</div>':'<div class="ciemp">No files yet</div>';
   }else{
     const out=[];A.forEach(m=>{(String(m.text||"").match(/https?:\/\/[^\s<]+/g)||[]).forEach(u=>out.push({u,m}))});
-    b.innerHTML=out.length?'<div id="cilist">'+out.map(x=>'<div class="r" data-u="'+E(x.u)+'"><span class="fi">🔗</span><div><b>'+E(x.u)+'</b><small>'+new Date(x.m.ts||0).toLocaleDateString([],{day:"numeric",month:"short"})+'</small></div></div>').join("")+'</div>':'<div class="ciemp">Koi link nahi mila</div>';
+    b.innerHTML=out.length?'<div id="cilist">'+out.map(x=>'<div class="r" data-u="'+E(x.u)+'"><span class="fi"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span><div><b>'+E(x.u)+'</b><small>'+new Date(x.m.ts||0).toLocaleDateString([],{day:"numeric",month:"short"})+'</small></div></div>').join("")+'</div>':'<div class="ciemp">No links yet</div>';
   }
 }
 function openInfo(){if(!room)return;head();body();ci.hidden=false}
@@ -4253,6 +4253,307 @@ $("cibody").onclick=e=>{
 lb.addEventListener("click",e=>{if(e.target.id==="cilbx")lb.hidden=true;else if(e.target.id==="cilbj"){lb.hidden=true;jump(lbId)}});
 $("back").addEventListener("click",closeInfo);
 setInterval(()=>{if(!ci.hidden&&!room)closeInfo()},400);
+})();
+</script>
+<style id="cx-addon">
+/* ===== Chatly add-on: language, translate, nickname, profiles ===== */
+#cxl,#cxp,#cxg,#cxn{position:fixed;inset:0;color:var(--text);font:inherit}
+#cxl[hidden],#cxp[hidden],#cxg[hidden],#cxn[hidden]{display:none}
+#cxl{z-index:500;background:var(--panel);display:flex;flex-direction:column;max-width:640px;margin:0 auto}
+#cxp,#cxg{z-index:400;background:#0009;display:flex;align-items:flex-end;justify-content:center}
+#cxn{z-index:410;background:#000a;display:flex;align-items:center;justify-content:center;padding:18px}
+.cxlh{display:flex;align-items:center;gap:8px;padding:calc(14px + env(safe-area-inset-top,0px)) 14px 8px}
+.cxlh b{font-size:21px}
+.cxlh button{background:none;border:0;color:var(--text);width:40px;height:40px;border-radius:50%;display:grid;place-items:center;cursor:pointer;margin-left:-8px}
+.cxlh svg,.cxls svg,.cxr svg,#cxlbtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.cxls{margin:6px 14px;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:14px;padding:0 12px;background:var(--bg);color:var(--sub)}
+.cxls input{flex:1;min-width:0;border:0;background:none;color:var(--text);font:inherit;padding:13px 0;outline:0}
+#cxll{flex:1;overflow:auto;padding:4px 8px;min-height:0}
+.cxr{display:flex;align-items:center;gap:12px;padding:13px 12px;border-radius:12px;cursor:pointer}
+.cxr.on{background:color-mix(in srgb,var(--text) 9%,var(--panel))}
+.cxr b{display:block;font-weight:600}.cxr small{color:var(--sub)}
+.cxr svg{margin-left:auto;stroke:#14b8a6;stroke-width:3;opacity:0}.cxr.on svg{opacity:1}
+#cxlc{margin:10px 14px calc(14px + env(safe-area-inset-bottom,0px));padding:14px;border:0;border-radius:14px;background:#14b8a6;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.cxemp{padding:40px 16px;text-align:center;color:var(--sub)}
+#cxlbtn{display:flex;align-items:center;gap:12px;width:calc(100% - 32px);margin:10px 16px;padding:14px;border:1px solid var(--line);border-radius:14px;background:none;color:var(--text);font:inherit;cursor:pointer;text-align:left}
+#cxlbtn span{flex:1}#cxlbtn em{font-style:normal;color:var(--sub)}
+.cxbox{background:var(--panel);width:100%;max-width:640px;border-radius:22px 22px 0 0;max-height:90vh;overflow:auto;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+#cxn .cxbox{border-radius:20px;padding:20px 18px 16px;max-width:380px}
+.cxbn{height:110px;background:linear-gradient(135deg,#0f766e,#6366f1) center/cover;border-radius:22px 22px 0 0}
+.cxpa{margin-top:-48px;display:flex;justify-content:center}
+.cxpa .av{border:4px solid var(--panel)}
+.cxpn{text-align:center;font-size:22px;font-weight:700;margin-top:10px;word-break:break-word;padding:0 16px}
+.cxps{text-align:center;color:var(--sub);font-size:14px;margin-top:2px}
+.cxpb{text-align:center;margin:12px 22px 0;font-size:14px;white-space:pre-wrap}
+.cxacts{display:flex;flex-direction:column;gap:8px;padding:16px 16px 4px}
+.cxb{padding:13px;border-radius:14px;border:1px solid var(--line);background:none;color:var(--text);font:inherit;font-weight:600;cursor:pointer}
+.cxb.pri{background:#14b8a6;border-color:#14b8a6;color:#fff}
+.cxb.red{color:#e53935}.cxb[disabled]{opacity:.55}
+.cxgh{padding:18px 18px 8px}.cxgh b{font-size:19px;display:block}.cxgh small{color:var(--sub)}
+.cxmr{display:flex;align-items:center;gap:12px;padding:10px 18px;cursor:pointer}
+.cxmi{flex:1;min-width:0}.cxmi b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cxmi small{color:var(--sub)}
+.cxmr .rmbtn{border:1px solid var(--line);background:none;color:#e53935;border-radius:10px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer}
+#cxn h3{margin:0 0 4px;font-size:19px}#cxn p{margin:0 0 12px;color:var(--sub);font-size:13px}
+#cxni{width:100%;box-sizing:border-box;padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);font:inherit;margin-bottom:12px}
+#cxn .cxacts{padding:0}
+.cxtr{margin-top:6px;padding-top:5px;border-top:1px dashed var(--line);font-size:.95em;opacity:.95}
+.cxtr .cxh{display:flex;gap:10px;align-items:center;font-size:11px;color:var(--sub);margin-bottom:2px}
+.cxtr .cxh span{flex:1}.cxtr .cxx{background:none;border:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;padding:0}
+.cxtr div.cxt{white-space:pre-wrap;word-break:break-word}
+.m .n .cxav{display:inline-flex;flex:none}.m .n .cxav .av{margin:0}
+#cigrid .t svg.cxvi{width:30px;height:30px;fill:currentColor;display:block;margin:0 auto 4px}
+#cilist .r .fi svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+<script id="cx-addon">
+(function(){
+const $=id=>document.getElementById(id);
+const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const meU=()=>{try{return uname()||"guest"}catch(e){return"guest"}};
+const IC={
+ search:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
+ back:'<path d="M19 12H5M12 19l-7-7 7-7"/>',
+ check:'<path d="M5 13l4 4L19 7"/>',
+ globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 4 5.7 4 9s-1.4 6.4-4 9c-2.6-2.6-4-5.7-4-9s1.4-6.4 4-9z"/>',
+ chev:'<path d="M9 6l6 6-6 6"/>'
+};
+const S=p=>'<svg viewBox="0 0 24 24">'+p+'</svg>';
+
+/* ---------- languages ---------- */
+const LANGS=[["en","English","English"],["hi","हिन्दी","Hindi"],["ne","नेपाली","Nepali"],["pt","Português","Portuguese"],["es","Español","Spanish"],["fr","Français","French"],["de","Deutsch","German"],["ar","العربية","Arabic"],["bn","বাংলা","Bengali"],["ur","اردو","Urdu"],["ta","தமிழ்","Tamil"],["te","తెలుగు","Telugu"],["mr","मराठी","Marathi"],["gu","ગુજરાતી","Gujarati"],["pa","ਪੰਜਾਬੀ","Punjabi"],["kn","ಕನ್ನಡ","Kannada"],["ml","മലയാളം","Malayalam"],["si","සිංහල","Sinhala"],["id","Bahasa Indonesia","Indonesian"],["ms","Bahasa Melayu","Malay"],["tl","Filipino","Filipino"],["vi","Tiếng Việt","Vietnamese"],["th","ไทย","Thai"],["ja","日本語","Japanese"],["ko","한국어","Korean"],["zh-CN","中文(简体)","Chinese (Simplified)"],["zh-TW","中文(繁體)","Chinese (Traditional)"],["ru","Русский","Russian"],["uk","Українська","Ukrainian"],["pl","Polski","Polish"],["tr","Türkçe","Turkish"],["it","Italiano","Italian"],["nl","Nederlands","Dutch"],["el","Ελληνικά","Greek"],["fa","فارسی","Persian"],["he","עברית","Hebrew"],["sw","Kiswahili","Swahili"]];
+const lname=c=>{const l=LANGS.find(x=>x[0]===c);return l?l[2]:c};
+const lnative=c=>{const l=LANGS.find(x=>x[0]===c);return l?l[1]:c};
+const getLang=()=>LS.get("chatly_lang_"+meU(),"en");
+const langDone=()=>LS.get("chatly_lang_done_"+meU(),"")==="1";
+
+/* UI dictionary: [English, Hindi, Nepali, Portuguese, Spanish] */
+const ROWS=[
+["Chats","चैट","च्याट","Conversas","Chats"],["Inbox","इनबॉक्स","इनबक्स","Caixa de entrada","Bandeja"],["Profile","प्रोफ़ाइल","प्रोफाइल","Perfil","Perfil"],
+["Log in","लॉग इन","लगइन","Entrar","Iniciar sesión"],["Create account","खाता बनाएँ","खाता बनाउनुहोस्","Criar conta","Crear cuenta"],["Create new account","नया खाता बनाएँ","नयाँ खाता बनाउनुहोस्","Criar nova conta","Crear cuenta nueva"],
+["Back to log in","लॉग इन पर वापस","लगइनमा फर्कनुहोस्","Voltar ao login","Volver a iniciar sesión"],["Edit profile","प्रोफ़ाइल संपादित करें","प्रोफाइल सम्पादन","Editar perfil","Editar perfil"],
+["Starred messages","स्टार वाले संदेश","स्टार गरिएका सन्देश","Mensagens favoritas","Mensajes destacados"],["Share account","खाता शेयर करें","खाता सेयर गर्नुहोस्","Compartilhar conta","Compartir cuenta"],
+["Copy link","लिंक कॉपी करें","लिङ्क कपी गर्नुहोस्","Copiar link","Copiar enlace"],["Notifications","सूचनाएँ","सूचनाहरू","Notificações","Notificaciones"],["Enable","चालू करें","खोल्नुहोस्","Ativar","Activar"],
+["Sign out","साइन आउट","साइन आउट","Sair","Cerrar sesión"],["Following","फ़ॉलो कर रहे","फलो गरिरहेका","Seguindo","Siguiendo"],["Followers","फ़ॉलोअर्स","फलोअरहरू","Seguidores","Seguidores"],
+["Customize","कस्टमाइज़","अनुकूलन","Personalizar","Personalizar"],["Mute","म्यूट","म्युट","Silenciar","Silenciar"],["Unmute","अनम्यूट","अनम्युट","Reativar som","Activar sonido"],
+["Options","विकल्प","विकल्पहरू","Opções","Opciones"],["Media","मीडिया","मिडिया","Mídia","Multimedia"],["Files","फ़ाइलें","फाइलहरू","Arquivos","Archivos"],["Links","लिंक","लिङ्कहरू","Links","Enlaces"],
+["Reply","जवाब दें","जवाफ","Responder","Responder"],["Edit","संपादित करें","सम्पादन","Editar","Editar"],["Copy","कॉपी","कपी","Copiar","Copiar"],["Download","डाउनलोड","डाउनलोड","Baixar","Descargar"],
+["Forward","फ़ॉरवर्ड","फरवार्ड","Encaminhar","Reenviar"],["Star","स्टार","स्टार","Favoritar","Destacar"],["Delete for everyone","सबके लिए हटाएँ","सबैका लागि मेट्नुहोस्","Apagar para todos","Eliminar para todos"],
+["Cancel","रद्द करें","रद्द","Cancelar","Cancelar"],["Close","बंद करें","बन्द","Fechar","Cerrar"],["Done","हो गया","सकियो","Concluído","Listo"],
+["Search in chat","चैट में खोजें","च्याटमा खोज्नुहोस्","Buscar na conversa","Buscar en el chat"],["Lock chat","चैट लॉक करें","च्याट लक","Bloquear conversa","Bloquear chat"],
+["Choose your language","अपनी भाषा चुनें","आफ्नो भाषा छान्नुहोस्","Escolha seu idioma","Elige tu idioma"],["Continue","आगे बढ़ें","जारी राख्नुहोस्","Continuar","Continuar"],["Language","भाषा","भाषा","Idioma","Idioma"],
+["Search language","भाषा खोजें","भाषा खोज्नुहोस्","Buscar idioma","Buscar idioma"],["Translate to English","अंग्रेज़ी में अनुवाद करें","अङ्ग्रेजीमा अनुवाद गर्नुहोस्","Traduzir para inglês","Traducir al inglés"],
+["Set nickname","नाम कस्टमाइज़ करें","उपनाम सेट गर्नुहोस्","Definir apelido","Poner apodo"],["Nickname","उपनाम","उपनाम","Apelido","Apodo"],["Save","सेव करें","सेभ गर्नुहोस्","Salvar","Guardar"],
+["Remove nickname","नाम हटाएँ","उपनाम हटाउनुहोस्","Remover apelido","Quitar apodo"],["Only you can see this name","यह नाम सिर्फ़ आपको दिखेगा","यो नाम तपाईंलाई मात्र देखिन्छ","Só você vê este nome","Solo tú ves este nombre"],
+["Add friend","दोस्त जोड़ें","साथी थप्नुहोस्","Adicionar amigo","Añadir amigo"],["Members","सदस्य","सदस्यहरू","Membros","Miembros"]
+];
+const IDX={hi:1,ne:2,pt:3,es:4};
+const EN=new Map(ROWS.map(r=>[r[0],r]));
+const tr=(en,l)=>{const r=EN.get(en),i=IDX[l];return r&&i?r[i]:en};
+const ORIG=new WeakMap();let touched=false;
+function applyUi(){
+  const lang=getLang();if(lang==="en"&&!touched)return;touched=true;
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode(n){const p=n.parentElement;if(!p||p.closest("#msgs,script,style,textarea,.cxtr"))return NodeFilter.FILTER_REJECT;return NodeFilter.FILTER_ACCEPT}});
+  const nodes=[];while(w.nextNode())nodes.push(w.currentNode);
+  nodes.forEach(n=>{
+    const raw=n.nodeValue,t=raw.trim();let o=ORIG.get(n);
+    if(o!==undefined&&!EN.get(o).includes(t)){ORIG.delete(n);o=undefined}
+    if(o===undefined){if(EN.has(t)){o=t;ORIG.set(n,t)}else return}
+    const want=tr(o,lang);if(t!==want)n.nodeValue=raw.replace(t,want);
+  });
+  document.querySelectorAll("[data-ph]").forEach(e=>{e.placeholder=tr(e.dataset.ph,lang)});
+}
+let uiT=0;
+new MutationObserver(ms=>{if(ms.every(m=>{const n=m.target.nodeType===1?m.target:m.target.parentElement;return n&&n.closest&&n.closest("#msgs")}))return;clearTimeout(uiT);uiT=setTimeout(applyUi,60)}).observe(document.body,{childList:true,subtree:true,characterData:true});
+
+/* ---------- language picker ---------- */
+const lp=document.createElement("div");lp.id="cxl";lp.hidden=true;
+lp.innerHTML='<div class="cxlh"><button type="button" id="cxlx" aria-label="Back">'+S(IC.back)+'</button><b>Choose your language</b></div><div class="cxls">'+S(IC.search)+'<input id="cxlq" data-ph="Search language" placeholder="Search language" autocomplete="off"></div><div id="cxll"></div><button type="button" id="cxlc">Continue</button>';
+document.body.appendChild(lp);
+let pick="en",forced=false;
+function drawLangs(){
+  const q=$("cxlq").value.trim().toLowerCase();
+  const L=LANGS.filter(l=>!q||l[1].toLowerCase().includes(q)||l[2].toLowerCase().includes(q)||l[0].toLowerCase()===q);
+  $("cxll").innerHTML=L.length?L.map(l=>'<div class="cxr'+(l[0]===pick?" on":"")+'" data-c="'+E(l[0])+'"><div><b>'+E(l[1])+'</b><small>'+E(l[2])+'</small></div>'+S(IC.check)+'</div>').join(""):'<div class="cxemp">No language found</div>';
+}
+function openLang(f){forced=!!f;pick=getLang();$("cxlq").value="";$("cxlx").style.visibility=forced?"hidden":"visible";drawLangs();lp.hidden=false;applyUi()}
+$("cxlq").oninput=drawLangs;
+$("cxll").onclick=e=>{const r=e.target.closest(".cxr");if(!r)return;pick=r.dataset.c;const top=$("cxll").scrollTop;drawLangs();$("cxll").scrollTop=top};
+$("cxlx").onclick=()=>{lp.hidden=true};
+$("cxlc").onclick=()=>{LS.set("chatly_lang_"+meU(),pick);LS.set("chatly_lang_done_"+meU(),"1");lp.hidden=true;touched=true;applyUi();updLangRow();updTrBtns()};
+setInterval(()=>{try{if(prof&&prof.name&&$("login").hidden&&!langDone()&&lp.hidden)openLang(true)}catch(e){}},1200);
+
+/* language row in the Profile tab */
+function updLangRow(){const c=$("cxlcur");if(c)c.textContent=lnative(getLang())}
+(function(){const pv=$("pfver");if(!pv||$("cxlbtn"))return;const b=document.createElement("button");b.type="button";b.id="cxlbtn";b.innerHTML=S(IC.globe)+'<span>Language</span><em id="cxlcur"></em>'+S(IC.chev);pv.before(b);b.onclick=()=>openLang(false);updLangRow()})();
+
+/* ---------- translate a message ---------- */
+const TR={};
+const findMsg=id=>{try{return rawCur.find(x=>String(x.id||x.ts)===String(id))}catch(e){return null}};
+async function gtx(text,tl){
+  const r=await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl="+encodeURIComponent(tl)+"&dt=t&q="+encodeURIComponent(text));
+  if(!r.ok)throw new Error("http "+r.status);const j=await r.json();
+  return{text:(j[0]||[]).map(x=>x&&x[0]||"").join(""),src:j[2]||""}}
+async function mm(text,tl){
+  const r=await fetch("https://api.mymemory.translated.net/get?q="+encodeURIComponent(text.slice(0,450))+"&langpair=Autodetect|"+encodeURIComponent(tl));
+  if(!r.ok)throw new Error("http "+r.status);const j=await r.json();
+  if(!j.responseData||!j.responseData.translatedText)throw new Error("empty");return{text:j.responseData.translatedText,src:""}}
+const msgEl=id=>{const b=$("msgs");return b&&b.querySelector('.m[data-id="'+(window.CSS&&CSS.escape?CSS.escape(String(id)):String(id))+'"]')};
+function paintTr(id){
+  const el=msgEl(id);if(!el)return;let n=el.querySelector(".cxtr");const d=TR[id];
+  if(!d){if(n)n.remove();return}
+  if(!n){n=document.createElement("div");n.className="cxtr";const t=el.querySelector(":scope > .t");t?t.before(n):el.appendChild(n)}
+  n.textContent="";const h=document.createElement("div");h.className="cxh";const lab=document.createElement("span");
+  const same=d.src&&d.src.split("-")[0]===d.tl.split("-")[0];
+  lab.textContent=d.loading?"Translating…":d.err?"Couldn’t translate right now":(same?"Already in ":"Translated to ")+lname(d.tl);
+  const x=document.createElement("button");x.type="button";x.className="cxx";x.textContent="Hide";x.dataset.cxid=id;
+  h.append(lab,x);n.append(h);
+  if(d.text){const p=document.createElement("div");p.className="cxt";p.textContent=d.text;n.append(p)}
+}
+async function doTr(id,tl){
+  const m=findMsg(id);if(!m||!m.text)return;
+  TR[id]={tl,loading:true};paintTr(id);
+  try{let r;try{r=await gtx(m.text,tl)}catch(e){r=await mm(m.text,tl)}TR[id]={tl,text:r.text,src:r.src}}
+  catch(e){TR[id]={tl,err:true}}
+  paintTr(id)}
+(function(){
+  const sh=$("sheet"),ref=$("s-fw")||$("s-cp");if(!sh||!ref)return;
+  const b1=document.createElement("button");b1.type="button";b1.id="s-tr";b1.textContent="Translate to English";
+  const b2=document.createElement("button");b2.type="button";b2.id="s-tr2";
+  ref.after(b1,b2);
+  b1.onclick=()=>{const id=sel;sh.hidden=true;doTr(id,"en")};
+  b2.onclick=()=>{const id=sel;sh.hidden=true;doTr(id,getLang())};
+  new MutationObserver(()=>{if(!sh.hidden)updTrBtns()}).observe(sh,{attributes:true,attributeFilter:["hidden"]});
+})();
+function updTrBtns(){
+  const b1=$("s-tr"),b2=$("s-tr2");if(!b1||!b2)return;
+  const m=findMsg(typeof sel!=="undefined"?sel:null),ok=!!(m&&!m.del&&m.text);
+  const l=getLang();b1.hidden=!ok;b2.hidden=!ok||l==="en";b2.textContent="Translate to "+lnative(l)}
+
+/* ---------- nicknames (only on this phone, per account) ---------- */
+const nkKey=()=>"chatly_nicks_"+meU();
+const nicks=()=>{try{return JSON.parse(LS.get(nkKey(),"{}"))||{}}catch(e){return{}}};
+const nick=u=>nicks()[u]||"";
+function setNick(u,v){const n=nicks();if(v)n[u]=v;else delete n[u];LS.set(nkKey(),JSON.stringify(n));refreshNames()}
+const realName=u=>(usersCache[u]&&usersCache[u].name)||u;
+function otherOf(id){
+  let r=null;try{r=allRooms().find(x=>x.id===id)}catch(e){}
+  if(r&&r.members&&(r.dm||/^dm_/.test(r.id)))return r.members.find(x=>x!==uname())||null;
+  if(!r&&/^dm_/.test(id))return id.slice(3).split("_").find(x=>x!==uname())||null;
+  return null}
+const _titleOf=titleOf;
+titleOf=function(id){try{const o=otherOf(id);if(o){const n=nick(o);if(n)return n}}catch(e){}return _titleOf.apply(this,arguments)};
+function refreshNames(){
+  try{drawRooms()}catch(e){}
+  try{if(room&&$("chat").style.display==="flex")$("title").textContent=titleOf(room)}catch(e){}
+  try{if(!$("ci").hidden&&room)$("cin").textContent=titleOf(room)}catch(e){}
+  const b=$("msgs");if(b){b.querySelectorAll(".m[data-cx]").forEach(e=>e.removeAttribute("data-cx"));augment()}
+}
+
+/* nickname dialog */
+const nm=document.createElement("div");nm.id="cxn";nm.hidden=true;nm.innerHTML='<div class="cxbox"></div>';document.body.appendChild(nm);
+function openNick(u,back){
+  const box=nm.querySelector(".cxbox"),cur=nick(u);
+  box.innerHTML='<h3>Set nickname</h3><p>'+E(realName(u))+' · @'+E(u)+'<br>Only you can see this name</p><input id="cxni" maxlength="30" data-ph="Nickname" placeholder="Nickname" autocomplete="off"><div class="cxacts"><button type="button" class="cxb pri" id="cxns">Save</button>'+(cur?'<button type="button" class="cxb red" id="cxnr">Remove nickname</button>':'')+'<button type="button" class="cxb" id="cxnc">Cancel</button></div>';
+  $("cxni").value=cur;nm.hidden=false;applyUi();setTimeout(()=>$("cxni").focus(),50);
+  const done=()=>{nm.hidden=true;if(back&&!$("cxp").hidden)openProfile(u)};
+  $("cxns").onclick=()=>{setNick(u,$("cxni").value.trim().slice(0,30));done()};
+  if($("cxnr"))$("cxnr").onclick=()=>{setNick(u,"");done()};
+  $("cxnc").onclick=()=>{nm.hidden=true};
+  $("cxni").onkeydown=e=>{if(e.key==="Enter")$("cxns").click()};
+}
+
+/* ---------- profile of any user ---------- */
+const pm=document.createElement("div");pm.id="cxp";pm.hidden=true;pm.innerHTML='<div class="cxbox"></div>';document.body.appendChild(pm);
+pm.addEventListener("click",e=>{if(e.target===pm)pm.hidden=true});
+function closeInfoIfOpen(){const c=$("ci");if(c&&!c.hidden){const b=$("cib");b&&b.click()}}
+function openProfile(u){
+  if(!u)return;const d=usersCache[u]||{},me=uname(),real=d.name||u,nk=nick(u),box=pm.querySelector(".cxbox");
+  box.innerHTML='<div class="cxbn"></div><div class="cxpa">'+avatar(u,nk||real,96)+'</div><div class="cxpn">'+E(nk||real)+'</div>'+(nk?'<div class="cxps">'+E(real)+'</div>':'')+'<div class="cxps">@'+E(u)+'</div>'+(d.bio?'<p class="cxpb">'+E(d.bio)+'</p>':'')+'<div class="cxacts"></div>';
+  if(typeof d.banner==="string"&&d.banner.startsWith("data:image/"))box.querySelector(".cxbn").style.backgroundImage='url("'+d.banner+'")';
+  const acts=box.querySelector(".cxacts");
+  const add=(txt,cls,fn,dis)=>{const b=document.createElement("button");b.type="button";b.className="cxb "+(cls||"");b.textContent=txt;if(dis)b.disabled=true;else b.onclick=fn;acts.append(b)};
+  if(u!==me){
+    let fr=false;try{fr=isFriend(u)}catch(e){}
+    if(fr)add("Message","pri",()=>{pm.hidden=true;closeInfoIfOpen();openDM(u)});
+    else if((mySent()||[]).includes(u))add("Requested","",null,true);
+    else add("Add friend","pri",async()=>{await userTap(u);openProfile(u)});
+    add("Set nickname","",()=>openNick(u,true));
+  }
+  add("Close","",()=>{pm.hidden=true});
+  pm.hidden=false;applyUi();
+}
+
+/* group members */
+const gm=document.createElement("div");gm.id="cxg";gm.hidden=true;gm.innerHTML='<div class="cxbox"></div>';document.body.appendChild(gm);
+gm.addEventListener("click",e=>{
+  if(e.target===gm||e.target.closest(".cxclose")){gm.hidden=true;return}
+  const rb=e.target.closest(".rmbtn");const row=e.target.closest(".cxmr");
+  if(rb){const rid=gm.dataset.r;if(confirm("Remove @"+rb.dataset.rm+" from this group?")){Promise.resolve(removeFromGroup(rid,rb.dataset.rm)).then(()=>setTimeout(()=>openMembers(rid),400))}return}
+  if(row)openProfile(row.dataset.pu)});
+function openMembers(rid){
+  const r=allRooms().find(x=>x.id===rid);if(!r||!r.members)return;
+  const me=uname(),box=gm.querySelector(".cxbox");gm.dataset.r=rid;
+  box.innerHTML='<div class="cxgh"><b>'+E(r.name||titleOf(rid))+'</b><small>'+r.members.length+(r.members.length===1?" member":" members")+'</small></div><div class="cxgl"></div><div class="cxacts"><button type="button" class="cxb cxclose">Close</button></div>';
+  const list=box.querySelector(".cxgl");
+  r.members.forEach(u=>{
+    const nk=nick(u),real=realName(u),row=document.createElement("div");row.className="cxmr";row.dataset.pu=u;
+    row.innerHTML='<span class="cxav">'+avatar(u,nk||real,42)+'</span><div class="cxmi"><b>'+E(nk||real)+(u===me?" (You)":"")+'</b><small>@'+E(u)+(r.admin===u?" · Admin":"")+'</small></div>'+((u!==me&&(!r.admin||r.admin===me))?'<button type="button" class="rmbtn" data-rm="'+E(u)+'">Remove</button>':'');
+    list.append(row)});
+  gm.hidden=false;applyUi()}
+
+/* ---------- click routing ---------- */
+document.addEventListener("click",e=>{
+  const t=e.target;if(!t||!t.closest)return;
+  const hb=t.closest(".cxtr .cxx");if(hb){e.stopImmediatePropagation();e.preventDefault();const id=hb.dataset.cxid;delete TR[id];paintTr(id);return}
+  if(t.closest("#cxp,#cxn,#cxl,#cxg"))return;
+  const c2=t.closest("#cia2");
+  if(c2){e.stopImmediatePropagation();e.preventDefault();const o=dmOther(room);if(o)openProfile(o);else openMembers(room);return}
+  let u=null;const pu=t.closest("[data-pu]");
+  if(pu)u=pu.dataset.pu;
+  else{
+    const av=t.closest(".av");if(!av)return;
+    const rm=av.closest(".room[data-r]"),ru=av.closest(".room[data-u]"),fr=av.closest(".frow"),ci=av.closest("#ciav");
+    if(ru)u=ru.dataset.u;
+    else if(rm){u=dmOther(rm.dataset.r)}
+    else if(fr){const b=fr.querySelector("button[data-u]");u=b&&b.dataset.u}
+    else if(ci){u=dmOther(room)}
+  }
+  if(u){e.stopImmediatePropagation();e.preventDefault();openProfile(u)}
+},true);
+
+/* nickname / members entries in the 3-dot Options sheet */
+const optBtn=$("cia4");
+if(optBtn)optBtn.addEventListener("click",()=>{
+  const pn=$("ciopt")&&$("ciopt").querySelector(".pn");if(!pn||$("cxnick"))return;
+  const o=dmOther(room),first=pn.firstElementChild;
+  const mk=(id,txt)=>{const b=document.createElement("button");b.id=id;b.type="button";b.textContent=txt;return b};
+  if(o)first?first.before(mk("cxnick","Set nickname")):pn.append(mk("cxnick","Set nickname"));
+  else{const r=allRooms().find(x=>x.id===room);if(r&&r.members)first?first.before(mk("cxmem","Members")):pn.append(mk("cxmem","Members"))}
+  applyUi()});
+if($("ciopt"))$("ciopt").addEventListener("click",e=>{
+  if(e.target.id==="cxnick"){$("ciopt").hidden=true;const o=dmOther(room);if(o)openNick(o,false)}
+  else if(e.target.id==="cxmem"){$("ciopt").hidden=true;openMembers(room)}});
+
+/* ---------- messages: tappable avatar+name, nickname, saved translations ---------- */
+function augment(){
+  const box=$("msgs");if(!box)return;
+  box.querySelectorAll(".m:not([data-cx])").forEach(el=>{
+    el.setAttribute("data-cx","1");const id=el.dataset.id;
+    if(!el.classList.contains("me")){
+      const m=findMsg(id),n=el.querySelector(":scope > .n");
+      if(m&&n){
+        const u=String(m.uid||m.name||"").toLowerCase().replace(/[\s\/]/g,"");
+        const nmv=nick(u)||m.name||(typeof names!=="undefined"&&names[m.uid])||"Someone";
+        n.textContent="";n.style.cssText="display:flex;align-items:center;gap:6px";
+        const a=document.createElement("span");a.className="cxav";a.dataset.pu=u;a.innerHTML=avatar(u,nmv,22);
+        const s=document.createElement("span");s.dataset.pu=u;s.style.cursor="pointer";s.textContent=nmv;
+        n.append(a,s)}
+    }
+    if(TR[id])paintTr(id);
+  });
+}
+if($("msgs")){new MutationObserver(augment).observe($("msgs"),{childList:true});augment()}
+setTimeout(()=>{updTrBtns();applyUi()},600);
 })();
 </script>
 </body></html>
