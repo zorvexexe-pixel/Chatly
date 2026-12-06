@@ -711,8 +711,8 @@ header:has(#back:not([hidden])) #cst svg{width:23px;height:23px}
 
 </style><link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#128c7e">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="favicon-48.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>(function(){var o=Node.prototype.insertBefore;Node.prototype.insertBefore=function(n,r){if(r&&r.parentNode!==this)r=null;return o.call(this,n,r)}})();window.beep=window.beep||function(){};</script>
 <script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script>
 
@@ -4054,12 +4054,15 @@ const mid=m=>String(m.id||m.ts);
 const obs=new MutationObserver(()=>{if(busy||!q)return;clearTimeout(obs._t);obs._t=setTimeout(()=>{apply(false);if(chat.classList.contains("csl"))list()},150)});
 obs.observe(msgs,{childList:true,subtree:true});
 function unmark(){msgs.querySelectorAll("mark.sm").forEach(m=>{const p=m.parentNode;p.replaceChild(document.createTextNode(m.textContent),m);p.normalize()});msgs.querySelectorAll(".sm-cur").forEach(e=>e.classList.remove("sm-cur"))}
+const CALLRE=/^(missed\s+)?(audio|video)\s+call\b/i;
+function sysMsg(id){try{const m=rawCur.find(x=>String(x.id||x.ts)===String(id));return !!m&&CALLRE.test(String(m.text||"").trim())}catch(e){return false}}
 function apply(jump){
   busy=true;try{
     unmark();hits=[];
     if(!q){$("csn").textContent="";return}
     const ql=q.toLowerCase();
     msgs.querySelectorAll(".m").forEach(el=>{
+      if(el.querySelector(".del")||sysMsg(el.dataset.id))return;
       const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT,{acceptNode:n=>(n.nodeValue.trim()&&!n.parentNode.closest(".n,.t,.q,.rch"))?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT});
       const nodes=[];let n;while(n=w.nextNode())nodes.push(n);let found=false;
       nodes.forEach(t=>{
@@ -4078,7 +4081,7 @@ function mark(scroll){hits.forEach(h=>h.classList.remove("sm-cur"));const h=hits
 function list(){
   const ql=q.toLowerCase();
   if(!ql){res.innerHTML="";return}
-  const arr=(typeof rawCur!=="undefined"?rawCur:[]).filter(m=>!m.del);
+  const arr=(typeof rawCur!=="undefined"?rawCur:[]).filter(m=>!m.del&&!CALLRE.test(String(m.text||"").trim()));
   const out=[];
   arr.forEach(m=>{
     const t=String(m.text||""),fn=m.file&&m.file.name?String(m.file.name):"";
@@ -4303,6 +4306,41 @@ setInterval(()=>{if(!ci.hidden&&!room)closeInfo()},400);
 .m .n .cxav{display:inline-flex;flex:none}.m .n .cxav .av{margin:0}
 #cigrid .t svg.cxvi{width:30px;height:30px;fill:currentColor;display:block;margin:0 auto 4px}
 #cilist .r .fi svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* header: only colour + calls; info page cleanup; TikTok-style profile */
+#csrch,#clk,#bl{display:none!important}
+#cia1,#cis{display:none!important}
+#ci .acts{gap:30px}
+#cxp{background:var(--bg)}
+#cxp .cxbox.tk{max-width:640px;height:100%;max-height:none;border-radius:0;padding:0 0 calc(20px + env(safe-area-inset-bottom,0px));position:relative;margin:0 auto}
+.tkcov{height:170px;background:linear-gradient(135deg,#0f766e,#6366f1) center/cover}
+.tkbar{position:absolute;top:0;left:0;right:0;display:flex;padding:calc(10px + env(safe-area-inset-top,0px)) 10px 0}
+.tkb{width:42px;height:42px;border-radius:50%;border:0;background:#0006;color:#fff;display:grid;place-items:center;cursor:pointer}
+.tkb svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tkav{display:flex;justify-content:center;margin-top:-56px;position:relative}
+.tkav .av{border:4px solid var(--bg)}
+.tkname{text-align:center;font-size:24px;font-weight:700;margin-top:10px;padding:0 20px;word-break:break-word}
+.tkuser{text-align:center;color:var(--sub);font-size:14px;margin-top:2px}
+.tkst{display:flex;justify-content:center;gap:34px;margin:18px 0 4px}
+.tkst div{text-align:center}.tkst b{display:block;font-size:19px}.tkst span{color:var(--sub);font-size:13px}
+.tkacts{display:flex;gap:10px;padding:14px 18px 6px}.tkacts .cxb{flex:1}
+.tkbio{text-align:center;margin:14px 26px 0;font-size:14px;white-space:pre-wrap;word-break:break-word}
+
+/* location share */
+#cxa{position:fixed;inset:0;z-index:450;background:#0007;display:flex;align-items:flex-end;justify-content:center}
+#cxa[hidden]{display:none}
+#cxa .pn{background:var(--panel);color:var(--text);width:100%;max-width:640px;border-radius:20px 20px 0 0;padding:10px 14px calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px}
+#cxa .cxb{text-align:left;display:flex;align-items:center;gap:12px;padding:15px 14px}
+#cxa .cxb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#cxa h3{margin:6px 4px 0;font-size:18px}#cxa p{margin:0 4px;color:var(--sub);font-size:13px}
+.cxloc{display:block;width:230px;max-width:100%;border-radius:12px;overflow:hidden;background:#e9e6df;color:#111;text-decoration:none;margin:2px 0}
+.cxloc .mp{position:relative;width:100%;height:130px;overflow:hidden;background:linear-gradient(135deg,#cfe8e4,#d9d6f0)}
+.cxloc .mp .in{position:absolute;left:0;top:0;width:768px;height:768px}
+.cxloc .mp img{position:absolute;width:256px;height:256px;display:block}
+.cxloc .mp svg.pin{position:absolute;left:50%;top:50%;width:30px;height:38px;transform:translate(-50%,-100%);fill:#e53935;stroke:#fff;stroke-width:1.5;filter:drop-shadow(0 2px 2px #0006)}
+.cxloc .at{position:absolute;right:4px;bottom:2px;font-size:9px;color:#333;background:#fffa;padding:0 3px;border-radius:3px}
+.cxloc .ft{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;font-size:13px;font-weight:600;background:#fff;color:#0b5}
+.cxloc .ft small{color:#666;font-weight:400;font-size:11px}
 </style>
 <script id="cx-addon">
 (function(){
@@ -4468,18 +4506,25 @@ pm.addEventListener("click",e=>{if(e.target===pm)pm.hidden=true});
 function closeInfoIfOpen(){const c=$("ci");if(c&&!c.hidden){const b=$("cib");b&&b.click()}}
 function openProfile(u){
   if(!u)return;const d=usersCache[u]||{},me=uname(),real=d.name||u,nk=nick(u),box=pm.querySelector(".cxbox");
-  box.innerHTML='<div class="cxbn"></div><div class="cxpa">'+avatar(u,nk||real,96)+'</div><div class="cxpn">'+E(nk||real)+'</div>'+(nk?'<div class="cxps">'+E(real)+'</div>':'')+'<div class="cxps">@'+E(u)+'</div>'+(d.bio?'<p class="cxpb">'+E(d.bio)+'</p>':'')+'<div class="cxacts"></div>';
-  if(typeof d.banner==="string"&&d.banner.startsWith("data:image/"))box.querySelector(".cxbn").style.backgroundImage='url("'+d.banner+'")';
-  const acts=box.querySelector(".cxacts");
+  const fing=(d.sent||[]).filter(x=>usersCache[x]).length;
+  const fers=Object.keys(usersCache).filter(k=>k!==u&&(usersCache[k].sent||[]).includes(u)).length;
+  box.className="cxbox tk";
+  box.innerHTML='<div class="tkcov"></div><div class="tkbar"><button type="button" class="tkb" id="cxpb" aria-label="Back">'+S(IC.back)+'</button></div>'
+   +'<div class="tkav">'+avatar(u,nk||real,104)+'</div><div class="tkname">'+E(nk||real)+'</div><div class="tkuser">@'+E(u)+(nk?' · '+E(real):'')+'</div>'
+   +'<div class="tkst"><div><b>'+fing+'</b><span>Following</span></div><div><b>'+fers+'</b><span>Followers</span></div></div>'
+   +'<div class="tkacts"></div>'+(d.bio?'<p class="tkbio">'+E(d.bio)+'</p>':'');
+  if(typeof d.banner==="string"&&d.banner.startsWith("data:image/"))box.querySelector(".tkcov").style.backgroundImage='url("'+d.banner+'")';
+  $("cxpb").onclick=()=>{pm.hidden=true};
+  const acts=box.querySelector(".tkacts");
   const add=(txt,cls,fn,dis)=>{const b=document.createElement("button");b.type="button";b.className="cxb "+(cls||"");b.textContent=txt;if(dis)b.disabled=true;else b.onclick=fn;acts.append(b)};
   if(u!==me){
-    let fr=false;try{fr=isFriend(u)}catch(e){}
+    let fr=false,pend=false;try{fr=isFriend(u);pend=pendingIn().includes(u)}catch(e){}
     if(fr)add("Message","pri",()=>{pm.hidden=true;closeInfoIfOpen();openDM(u)});
     else if((mySent()||[]).includes(u))add("Requested","",null,true);
-    else add("Add friend","pri",async()=>{await userTap(u);openProfile(u)});
+    else if(pend)add("Accept request","pri",async()=>{await acceptReq(u);try{drawRooms()}catch(e){}openProfile(u)});
+    else add("Add friend","pri",async()=>{await sendReq(u);try{drawRooms()}catch(e){}openProfile(u)});
     add("Set nickname","",()=>openNick(u,true));
   }
-  add("Close","",()=>{pm.hidden=true});
   pm.hidden=false;applyUi();
 }
 
@@ -4511,6 +4556,8 @@ document.addEventListener("click",e=>{
   let u=null;const pu=t.closest("[data-pu]");
   if(pu)u=pu.dataset.pu;
   else{
+    const rowu=t.closest("#list .room[data-u]");
+    if(rowu&&!t.closest("button[data-ia]")){u=rowu.dataset.u;e.stopImmediatePropagation();e.preventDefault();openProfile(u);return}
     const av=t.closest(".av");if(!av)return;
     const rm=av.closest(".room[data-r]"),ru=av.closest(".room[data-u]"),fr=av.closest(".frow"),ci=av.closest("#ciav");
     if(ru)u=ru.dataset.u;
@@ -4534,11 +4581,63 @@ if($("ciopt"))$("ciopt").addEventListener("click",e=>{
   if(e.target.id==="cxnick"){$("ciopt").hidden=true;const o=dmOther(room);if(o)openNick(o,false)}
   else if(e.target.id==="cxmem"){$("ciopt").hidden=true;openMembers(room)}});
 
+
+/* ---------- location share ---------- */
+const LOCRE=/^https:\/\/maps\.google\.com\/\?q=(-?\d{1,3}\.\d+),(-?\d{1,3}\.\d+)$/;
+const PIN='<svg class="pin" viewBox="0 0 24 30"><path d="M12 1C6.5 1 2.5 5 2.5 10.2 2.5 17 12 29 12 29s9.5-12 9.5-18.8C21.5 5 17.5 1 12 1z"/><circle cx="12" cy="10" r="3.6" fill="#fff" stroke="none"/></svg>';
+function locCard(lat,lng,acc,asDiv){
+  const z=15,n=Math.pow(2,z),r=lat*Math.PI/180;
+  const x=(lng+180)/360*n,y=(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n;
+  const tx=Math.floor(x),ty=Math.floor(y),fx=x-tx,fy=y-ty;
+  const el=document.createElement(asDiv?"div":"a");el.className="cxloc";
+  if(!asDiv){el.href="https://www.google.com/maps?q="+lat+","+lng;el.target="_blank";el.rel="noopener noreferrer"}
+  const mp=document.createElement("div");mp.className="mp";
+  const inn=document.createElement("div");inn.className="in";
+  inn.style.transform="translate("+(115-(1+fx)*256)+"px,"+(65-(1+fy)*256)+"px)";
+  for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
+    const im=document.createElement("img");im.alt="";im.loading="lazy";im.referrerPolicy="no-referrer";
+    im.style.left=(dx+1)*256+"px";im.style.top=(dy+1)*256+"px";
+    const X=((tx+dx)%n+n)%n,Y=ty+dy;if(Y<0||Y>=n)continue;
+    im.src="https://tile.openstreetmap.org/"+z+"/"+X+"/"+Y+".png";inn.append(im)}
+  mp.append(inn);mp.insertAdjacentHTML("beforeend",PIN+'<span class="at">© OpenStreetMap</span>');
+  const ft=document.createElement("div");ft.className="ft";
+  const a=document.createElement("span");a.textContent="Location";
+  const b=document.createElement("small");b.textContent=acc?("±"+Math.round(acc)+" m"):(asDiv?"":"Open in Maps");
+  ft.append(a,b);el.append(mp,ft);return el}
+const am=document.createElement("div");am.id="cxa";am.hidden=true;am.innerHTML='<div class="pn"></div>';document.body.appendChild(am);
+am.addEventListener("click",e=>{if(e.target===am)am.hidden=true});
+function attachMenu(){
+  const pn=am.querySelector(".pn");
+  pn.innerHTML='<button type="button" class="cxb" id="cxaf"><svg viewBox="0 0 24 24"><path d="M21 12.5l-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8L13.6 4.3a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.8-7.8"/></svg>Photo or file</button><button type="button" class="cxb" id="cxal"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Location</button><button type="button" class="cxb" id="cxax">Cancel</button>';
+  am.hidden=false;
+  $("cxax").onclick=()=>{am.hidden=true};
+  $("cxaf").onclick=()=>{am.hidden=true;const h=$("att").onclick;if(h)h.call($("att"));else $("fi").click()};
+  $("cxal").onclick=()=>getLoc();
+}
+function locErr(msg){const pn=am.querySelector(".pn");pn.innerHTML='<h3>Location</h3><p></p><button type="button" class="cxb" id="cxax2">Close</button>';pn.querySelector("p").textContent=msg;$("cxax2").onclick=()=>{am.hidden=true}}
+function getLoc(){
+  const pn=am.querySelector(".pn");
+  if(!navigator.geolocation){locErr("This browser can’t share location.");return}
+  pn.innerHTML='<h3>Location</h3><p>Getting your location…</p>';
+  navigator.geolocation.getCurrentPosition(p=>{
+    const lat=+p.coords.latitude.toFixed(6),lng=+p.coords.longitude.toFixed(6),acc=p.coords.accuracy;
+    pn.innerHTML='<h3>Send your location?</h3><p>Anyone in this chat can open it on a map.</p><div id="cxprev"></div><button type="button" class="cxb pri" id="cxas">Send</button><button type="button" class="cxb" id="cxax3">Cancel</button>';
+    $("cxprev").append(locCard(lat,lng,acc,true));$("cxprev").style.cssText="display:flex;justify-content:center";
+    $("cxax3").onclick=()=>{am.hidden=true};
+    $("cxas").onclick=()=>{am.hidden=true;if(!room)return;postRaw({room,text:"https://maps.google.com/?q="+lat+","+lng,uid:me.id,name:me.name,ts:Date.now()})};
+  },err=>{
+    locErr(err&&err.code===1?"Location permission is off. Allow location for this site in your browser or phone settings, then try again.":err&&err.code===3?"Couldn’t get your location in time. Go outside or turn on GPS, then try again.":"Couldn’t get your location right now.")
+  },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+}
+document.addEventListener("click",e=>{const a=e.target&&e.target.closest&&e.target.closest("#att");if(!a||!room)return;e.stopImmediatePropagation();e.preventDefault();attachMenu()},true);
+
 /* ---------- messages: tappable avatar+name, nickname, saved translations ---------- */
 function augment(){
   const box=$("msgs");if(!box)return;
   box.querySelectorAll(".m:not([data-cx])").forEach(el=>{
     el.setAttribute("data-cx","1");const id=el.dataset.id;
+    {const mm=findMsg(id),mt=mm&&!mm.del&&String(mm.text||"").trim().match(LOCRE);
+     if(mt){const an=el.querySelector('a[href^="https://maps.google.com"]');if(an)an.replaceWith(locCard(+mt[1],+mt[2],0,false))}}
     if(!el.classList.contains("me")){
       const m=findMsg(id),n=el.querySelector(":scope > .n");
       if(m&&n){
@@ -4554,6 +4653,7 @@ function augment(){
 }
 if($("msgs")){new MutationObserver(augment).observe($("msgs"),{childList:true});augment()}
 setTimeout(()=>{updTrBtns();applyUi()},600);
+const cg=$("cig");if(cg){cg.setAttribute("aria-label","Options");cg.innerHTML='<svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="19" r="1.6" fill="currentColor"/></svg>'}
 })();
 </script>
 </body></html>
