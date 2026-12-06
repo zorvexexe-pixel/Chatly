@@ -710,7 +710,7 @@ header:has(#back:not([hidden])) #cst svg{width:23px;height:23px}
 @media(prefers-reduced-motion:reduce){#czb,#cst,#msgs .m{animation:none!important;transition:none!important}}
 
 </style><link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#05070b">
+<meta name="theme-color" content="#090e18">
 <link rel="icon" type="image/png" href="favicon-48.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <script>(function(){var o=Node.prototype.insertBefore;Node.prototype.insertBefore=function(n,r){if(r&&r.parentNode!==this)r=null;return o.call(this,n,r)}})();window.beep=window.beep||function(){};</script>
@@ -723,6 +723,102 @@ header:has(#back:not([hidden])) #cst svg{width:23px;height:23px}
 #chat[data-cly-shape="spider"] .m::after{mix-blend-mode:screen}
 #chat[data-cly-shape="spider"] .m::before{line-height:1}
 #chatlySettingsBtn.cly-chat-hidden,#chatlyBell.cly-chat-hidden{display:none!important}
+</style>
+
+
+<style id="chatly-interface-refresh-2026">
+/* Visual-only refresh: midnight graphite + electric blue. No feature or JS changes. */
+:root{
+  --bg:#090e18;
+  --panel:#0d1421;
+  --head:#101a2b;
+  --headt:#f4f7ff;
+  --mine:linear-gradient(135deg,#2457b8,#3979f6);
+  --theirs:#151f30;
+  --text:#edf2ff;
+  --sub:#91a0b8;
+  --line:#202d42;
+  --accent:#4f86ff;
+  color-scheme:dark;
+}
+html,body,#app{background:#090e18!important;color:#edf2ff}
+body{background:radial-gradient(ellipse at 50% -10%,#172844 0%,#090e18 52%)!important}
+header,
+header:has(#back:not([hidden])){
+  background:linear-gradient(145deg,#111d31 0%,#0b1220 100%)!important;
+  color:#f4f7ff!important;
+  border-bottom:1px solid #263650!important;
+  box-shadow:0 8px 24px #0005!important;
+  -webkit-backdrop-filter:blur(22px) saturate(150%)!important;
+  backdrop-filter:blur(22px) saturate(150%)!important;
+}
+header:has(#back:not([hidden])){padding:10px 14px!important}
+header:has(#back:not([hidden])) #title{color:#f4f7ff!important}
+header:has(#back:not([hidden])) #cst{
+  background:linear-gradient(145deg,#263d61,#172943)!important;
+  border:1px solid #57739d!important;
+  color:#fff!important;
+}
+#list{background:transparent!important}
+.room{background-color:transparent!important;border-color:#1d2a3e!important}
+.room:active{background:#ffffff0b!important}
+.room b{color:#f0f4ff!important}
+.room span{color:#91a0b8!important}
+.av{background:linear-gradient(145deg,#356fe0,#704de0)!important;box-shadow:0 4px 12px #2855aa55!important}
+#sbar{background:#0d1421!important}
+#sq{background:#172235!important;color:#edf2ff!important;border:1px solid #293a55!important}
+#chips button{background:#172235!important;color:#aab8ce!important}
+#chips button.on{background:#356fe0!important;color:#fff!important}
+#nav{
+  background:color-mix(in srgb,#0d1421 94%,transparent)!important;
+  border-top:1px solid #26344b!important;
+  -webkit-backdrop-filter:blur(22px) saturate(160%)!important;
+  backdrop-filter:blur(22px) saturate(160%)!important;
+}
+#nav button{color:#91a0b8!important}
+#nav button.on{color:#79a8ff!important;background:#356fe01b!important}
+#fab{background:linear-gradient(145deg,#397cf5,#2457bd)!important;box-shadow:0 8px 24px #2864d955!important}
+#msgs{background-color:#080e19!important}
+#f,#f form,form:has(#in){
+  background:#0d1421!important;
+  border-top:1px solid #202d42!important;
+}
+#in{background:#151f30!important;color:#f1f5ff!important;border:1px solid #2a3b57!important}
+#in::placeholder{color:#8292ad!important}
+#att,#mic{color:#a9b9d2!important}
+#att svg,#mic svg{fill:#a9b9d2!important}
+#send,.vp{background:linear-gradient(145deg,#397cf5,#2457bd)!important;color:#fff!important;box-shadow:0 4px 14px #2457bd44!important}
+.m{background:#172235!important;color:#edf2ff!important;border:1px solid #273650!important}
+.m.me{background:linear-gradient(145deg,#2457b8,#3979f6)!important;color:#fff!important;border-color:#477fe0!important}
+.m.me .t,.m.me .n{color:#e1eaff!important}
+.m .n{color:#b9c9e5!important}
+.m .t{color:#91a0b8!important}
+.m .del{color:#aab8ce!important}
+#note{background:#18243a!important;color:#edf2ff!important;border:1px solid #304464!important}
+#login{
+  background:radial-gradient(ellipse at 50% 35%,#172945 0%,#090e18 58%,#060a12 100%)!important;
+  color:#edf2ff!important;
+}
+#login::before{background:radial-gradient(circle,#356fe044,transparent 70%)!important}
+#login::after{background:radial-gradient(circle,#704de033,transparent 70%)!important}
+#lb{background:linear-gradient(135deg,#2457b8,#3979f6)!important;box-shadow:0 8px 24px #2457bd55!important}
+#lf input{background:#151f30!important;color:#edf2ff!important;border-color:#2a3b57!important}
+#chatlySettings,#chatlyNotifications,#prof,#owp{background:#090e18!important;color:#edf2ff!important}
+.cly-top,#ncb,#sheet,#csheet,#esheet,#fwb,#svlist,#fwb,#czb{background:#111b2b!important;color:#edf2ff!important;border-color:#263650!important}
+.cly-card,.cly-stat,.cly-notif,.cly-row{background:#121e30!important;border-color:#263650!important}
+.cly-btn{background:linear-gradient(135deg,#2457b8,#3979f6)!important}
+#pfban{background:linear-gradient(135deg,#101b2e,#244d91 58%,#4c3b91)!important}
+#pfst div.sc,#pfcp,#pfs,#pfbl,#pflink,#pfnc{background:#121e30!important;border-color:#263650!important;color:#edf2ff!important}
+#pfsh{background:linear-gradient(135deg,#2457b8,#3979f6)!important}
+#pfu{color:#9fc0ff!important}
+#npb{background:#111b2b!important;color:#edf2ff!important}
+#npy{background:linear-gradient(135deg,#2457b8,#3979f6)!important}
+#lockbar{background:#111b2b!important;color:#edf2ff!important;border-color:#263650!important}
+#lockbar button{background:#356fe0!important}
+#gc,#ginc{--gcA:#4f86ff!important;--gcB:#8b72f8!important}
+@media(prefers-reduced-motion:reduce){
+  #chat,#list,.room,.m,header,#nav button{animation:none!important;transition:none!important}
+}
 </style>
 
 </head>
