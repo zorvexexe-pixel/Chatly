@@ -763,7 +763,7 @@ function docRef(path){return{
  async get(){const{data,error}=await sb.from("docs").select("data").eq("path",path).maybeSingle();if(error)throw error;return snap(path,data&&data.data)},
  async set(d){const{error}=await sb.from("docs").upsert({path,collection:path.split("/")[0],data:d});if(error)throw error},
  async update(d){const c=await this.get();if(!c.exists)throw new Error("Message not found");const{data,error}=await sb.from("docs").update({data:{...c.data(),...d}}).eq("path",path).select("path");if(error)throw error;if(!data||!data.length)throw new Error("Blocked by database rules")},
- async delete(){const{data,error}=await sb.from("docs").delete().eq("path",path).select("path");if(error)throw error;if(data&&data.length)return true;const check=await sb.from("docs").select("path").eq("path",path).maybeSingle();if(check.error)throw check.error;if(check.data)throw new Error("Database ne delete allow nahi kiya (RLS DELETE policy). Status abhi bhi database mein hai.");return true},
+ async delete(){const{data,error}=await sb.from("docs").delete().eq("path",path).select("path");if(error)throw error;if(data&&data.length)return true;const check=await sb.from("docs").select("path").eq("path",path).maybeSingle();if(check.error)throw check.error;if(check.data)throw new Error("Supabase blocked this delete (RLS DELETE policy). The status is still in the database.");return true},
  async acquire(o){const{error}=await sb.from("docs").insert({path,collection:path.split("/")[0],data:o||{}});return{acquired:!error}}}}
 function colRef(name,flt,lim){const q={
  where(f,op,v){return colRef(name,{f,v},lim)},limit(n){return colRef(name,flt,n)},
@@ -4817,7 +4817,22 @@ const cg=$("cig");if(cg){cg.setAttribute("aria-label","Options");cg.innerHTML='<
 #clyv .hd .who small{font-size:12px;opacity:.75}
 #clyv .hd button,#clyc .x{background:#ffffff22;border:0;color:#fff;border-radius:18px;min-width:36px;height:36px;padding:0 12px;font:inherit;font-size:14px;cursor:pointer}
 #clyv .stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:1}
-#clyv .stage img{max-width:100%;max-height:100%;object-fit:contain;pointer-events:none}
+#clyv .stage img{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:cover;pointer-events:none}
+#clyv .stage video{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:cover;pointer-events:none}
+#clyv{background:#090b12}
+#clyv .bars{padding:calc(12px + env(safe-area-inset-top,0px)) 12px 8px;background:linear-gradient(#0008,transparent)}
+#clyv .hd{padding:5px 12px 12px;background:linear-gradient(#0007,transparent);gap:7px}
+#clyv .hd button{backdrop-filter:blur(12px);background:#15192399;border:1px solid #ffffff20;min-width:38px}
+#clyv .hd .who b{font-size:15px;font-weight:700}
+#clyv .stage{inset:0;background:#080a10}
+#clyv .cap{text-align:left;padding:30px 18px 145px;background:linear-gradient(transparent,#000b 72%);font-size:15px}
+#clyv.hasrp .cap{padding-bottom:155px}
+#clyv .rp{padding:10px 14px calc(16px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,#000d 24%)}
+#clyv .rp .em{justify-content:flex-end;gap:9px;padding:0 4px 3px}
+#clyv .rp .em button{width:42px;height:42px;background:#171923bb;border:1px solid #ffffff24}
+#clyv .rp input{background:#24262dcc;border:1px solid #ffffff28;height:46px}
+#clyv .rp form button{min-width:62px}
+#clyv #clyvp{backdrop-filter:blur(20px)}
 #clyv .stage .t{width:100%;height:100%;display:flex;align-items:center;justify-content:center;padding:28px;text-align:center;font-weight:700;line-height:1.25;word-break:break-word;white-space:pre-wrap;box-sizing:border-box}
 #clyv .cap{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:40px 18px calc(22px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,#000a);text-align:center;font-size:16px;white-space:pre-wrap;word-break:break-word;pointer-events:none}
 #clyvp{position:absolute;left:0;right:0;bottom:0;max-height:60%;overflow:auto;background:var(--panel);color:var(--text);border-radius:18px 18px 0 0;padding:14px 16px calc(18px + env(safe-area-inset-bottom,0px));z-index:5}
@@ -5155,7 +5170,7 @@ function view(u){
     bm.hidden=false;bm.textContent=muted.includes(u)?"Unmute":"Mute";
     v.classList.add("hasrp");
     const rp=document.createElement("div");rp.className="rp";
-    rp.innerHTML='<div class="em"></div><form autocomplete="off"><input maxlength="300" placeholder="Reply to status"><button type="submit">Send</button></form>';
+    rp.innerHTML='<div class="em"></div><form autocomplete="off"><input maxlength="300" placeholder="Message…"><button type="submit">Send</button></form>';
     const em=rp.querySelector(".em");
     const lk=document.createElement("button");lk.type="button";lk.dataset.like="1";lk.setAttribute("aria-label","Like");em.appendChild(lk);
     lk.onclick=async()=>{
@@ -5167,10 +5182,10 @@ function view(u){
           const row={sid:s.id,owner:s.uid,user:me_,ts:Date.now(),ref:(s.type==="text"?s.text:(s.cap||"")).slice(0,40),kind:s.type};
           await db.doc(path).set(row);(likes[s.id]=likes[s.id]||[]).push(row);
         }
-      }catch(err){note("Like nahi hua: "+((err&&err.message)||err))}
+      }catch(err){note("Could not update reaction: "+((err&&err.message)||err))}
       lk.disabled=false;paintLike();
     };
-    ["😂","😮","😢","👍","🔥"].forEach(x=>{const b=document.createElement("button");b.type="button";b.textContent=x;b.onclick=async()=>{try{await dm(u,x+" Reacted to your status");note("Reaction sent")}catch(err){note("Couldn’t send: "+((err&&err.message)||err))}};em.appendChild(b)});
+    ["😂","😮","😢","👍","🔥"].forEach(x=>{const b=document.createElement("button");b.type="button";b.textContent=x;b.onclick=async()=>{try{await dm(u,x+" Reacted to your status");note("Reaction sent.")}catch(err){note("Could not send: "+((err&&err.message)||err))}};em.appendChild(b)});
     const inp=rp.querySelector("input");
     inp.onfocus=()=>{paused=true};inp.onblur=()=>{paused=false};
     rp.querySelector("form").onsubmit=async e=>{
@@ -5178,11 +5193,11 @@ function view(u){
       const s=a[i],ref=s.type==="text"?s.text:(s.cap||"");
       const txt="↪ Status"+(ref?" (“"+ref.slice(0,40)+(ref.length>40?"…":"")+"”)":"")+": "+t;
       inp.disabled=true;
-      try{await dm(u,txt);inp.value="";note("Reply sent")}catch(err){note("Couldn’t send: "+((err&&err.message)||err))}
+      try{await dm(u,txt);inp.value="";note("Reply sent.")}catch(err){note("Could not send: "+((err&&err.message)||err))}
       inp.disabled=false;inp.blur();
     };
     v.appendChild(rp);
-    bm.onclick=()=>{const k=muted.indexOf(u);if(k>=0){muted.splice(k,1);bm.textContent="Mute";note("Unmuted")}else{muted.push(u);saveMute();note("Muted · their status moves to the end");saveMute();close();return}saveMute()};
+    bm.onclick=()=>{const k=muted.indexOf(u);if(k>=0){muted.splice(k,1);bm.textContent="Mute";note("Unmuted.")}else{muted.push(u);saveMute();note("Muted. Their statuses will appear at the end.");saveMute();close();return}saveMute()};
   }
   let el=0,last=0,paused=false,hold=false,raf=0,dead=false,panel=false,vid=null;
   function paintLike(){const b=v.querySelector("[data-like]");if(b&&a[i])b.textContent=(likes[a[i].id]||[]).some(x=>x.user===meN())?"❤️":"🤍"}
@@ -5198,9 +5213,9 @@ function view(u){
     if(s.type==="video"){
       vid=document.createElement("video");vid.playsInline=true;vid.src=s.src;
       vid.style.cssText="max-width:100%;max-height:100%;pointer-events:none";
-      vid.onerror=()=>note("Video load nahi hui.");
+      vid.onerror=()=>note("Could not load this video.");
       stage.appendChild(vid);
-      const x=vid;x.play().catch(()=>{x.muted=true;x.play().catch(()=>{});note("Sound ke liye 🔇 dabao")});
+      const x=vid;x.play().catch(()=>{x.muted=true;x.play().catch(()=>{});note("Tap the sound button to enable audio.")});
     }
     else if(s.type==="img"){const im=document.createElement("img");im.alt="";im.src=s.src;stage.appendChild(im)}
     else{const t=document.createElement("div");t.className="t";t.style.background=s.bg||BG[0];const L=(s.text||"").length;t.style.fontSize=(L<40?32:L<100?24:19)+"px";t.textContent=s.text||"";stage.appendChild(t)}
