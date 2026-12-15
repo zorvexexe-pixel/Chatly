@@ -5022,3 +5022,75 @@ function peerOf(id){
 #login #lerr{margin-top:14px;min-height:18px;max-width:340px;text-align:center;font-size:13px;color:#ff8a8a!important;z-index:1}
 #login #lconn{margin-top:4px;font-size:12px;color:#6b7a93!important;z-index:1}
 </style>
+
+<script id="cly-visitors">
+(function(){
+const $=id=>document.getElementById(id);
+const me=()=>{try{return uname()}catch(e){return""}};
+const LSget=k=>{try{return localStorage.getItem(k)}catch(e){return null}},LSset=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const ago=ts=>{const s=Math.max(1,(Date.now()-ts)/1000|0);if(s<60)return"just now";const m=s/60|0;if(m<60)return m+"m ago";const h=m/60|0;if(h<24)return h+"h ago";const d=h/24|0;return d<30?d+"d ago":new Date(ts).toLocaleDateString()};
+const priv=()=>LSget("cly_vpriv_"+me())==="1";
+const seenTs=()=>+LSget("cly_vseen_"+me())||0;
+let list=[];
+
+async function load(){
+  const u=me();if(!u||!window.SB||!SB.raw)return;
+  try{const r=await SB.raw.rpc("cly_get_visitors",{p_me:u});if(!r.error&&Array.isArray(r.data))list=r.data}catch(e){}
+  paintRow();
+}
+const unseen=()=>list.filter(x=>+x.last_ts>seenTs()).length;
+
+/* ---- log a visit when someone opens another user's profile ---- */
+const pm=$("cxp");
+function logVisit(){
+  const t=pm&&pm.querySelector(".tkuser"),m=t&&t.textContent.match(/^@([^\s·]+)/);
+  const target=m&&m[1].toLowerCase(),u=me();
+  if(!target||!u||target===u||priv()||!window.SB||!SB.raw)return;
+  const k="cly_vlog_"+u+"_"+target,last=+LSget(k)||0;
+  if(Date.now()-last<30*60*1000)return;
+  LSset(k,String(Date.now()));
+  try{SB.raw.rpc("cly_log_visit",{p_target:target,p_visitor:u}).then(()=>{},()=>{})}catch(e){}
+}
+if(pm)new MutationObserver(()=>{if(!pm.hidden)setTimeout(logVisit,150)}).observe(pm,{attributes:true,attributeFilter:["hidden"]});
+
+/* ---- Profile tab row ---- */
+function paintRow(){
+  let b=$("cvbtn");const pv=$("pfver");
+  if(!b){if(!pv)return;b=document.createElement("button");b.type="button";b.id="cvbtn";
+    b.style.cssText="display:flex;align-items:center;gap:12px;width:calc(100% - 32px);margin:10px 16px;padding:14px;border:1px solid var(--line);border-radius:14px;background:none;color:var(--text);font:inherit;cursor:pointer;text-align:left";
+    b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg><span style="flex:1">Profile visitors</span><em id="cvn" style="font-style:normal"></em>';
+    pv.before(b);b.onclick=openSheet}
+  const n=unseen(),e=$("cvn");
+  if(e){e.textContent=n?n+" new":(list.length?String(list.length):"");
+    e.style.cssText=n?"font-style:normal;background:#fe2c55;color:#fff;border-radius:12px;padding:1px 8px;font-size:12px;font-weight:700":"font-style:normal;color:var(--sub)"}
+}
+
+/* ---- visitors sheet ---- */
+function openSheet(){
+  const old=$("cvs");if(old)old.remove();
+  const o=document.createElement("div");o.id="cvs";
+  o.style.cssText="position:fixed;inset:0;z-index:2147483100;background:#000a;display:flex;align-items:flex-end;justify-content:center";
+  const box=document.createElement("div");
+  box.style.cssText="width:100%;max-width:500px;max-height:80vh;display:flex;flex-direction:column;background:var(--panel);color:var(--text);border-radius:18px 18px 0 0;padding:16px 0 calc(12px + env(safe-area-inset-bottom,0px))";
+  const prevSeen=seenTs();
+  const rows=list.map(x=>{const u=String(x.visitor),nm=(usersCache[u]&&usersCache[u].name)||u,isNew=+x.last_ts>prevSeen;
+    return '<div data-pu="'+esc(u)+'" style="display:flex;align-items:center;gap:12px;padding:10px 16px;cursor:pointer">'+avatar(u,nm,44)
+     +'<div style="flex:1;min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(nm)+'</b><small style="color:var(--sub)">@'+esc(u)+' · '+ago(+x.last_ts)+(x.visits>1?' · '+x.visits+' visits':'')+'</small></div>'
+     +(isNew?'<span style="width:9px;height:9px;border-radius:50%;background:#fe2c55"></span>':'')+'</div>'}).join("");
+  box.innerHTML='<div style="display:flex;align-items:center;padding:0 16px 8px"><b style="flex:1;font-size:18px">Profile visitors</b>'
+    +(list.length?'<button type="button" id="cvclr" style="background:none;border:0;color:#fe2c55;font:inherit;cursor:pointer">Clear</button>':'')+'</div>'
+    +'<div style="overflow:auto;flex:1">'+(rows||'<div style="padding:32px 16px;text-align:center;color:var(--sub)">No visitors yet</div>')+'</div>'
+    +'<label style="display:flex;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid var(--line);font-size:13px;color:var(--sub);cursor:pointer"><input type="checkbox" id="cvpv"'+(priv()?' checked':'')+'><span>Visit profiles privately (you won\'t appear in others\' visitor lists)</span></label>'
+    +'<button type="button" id="cvx" style="margin:4px 16px 0;padding:12px;border:1px solid var(--line);border-radius:14px;background:none;color:var(--text);font:inherit;cursor:pointer">Close</button>';
+  o.appendChild(box);document.body.appendChild(o);
+  LSset("cly_vseen_"+me(),String(Date.now()));paintRow();
+  o.addEventListener("click",e=>{if(e.target===o||e.target.closest("#cvx")||e.target.closest("[data-pu]"))o.remove()});
+  $("cvpv").onchange=e=>LSset("cly_vpriv_"+me(),e.target.checked?"1":"0");
+  const c=$("cvclr");if(c)c.onclick=async()=>{if(!confirm("Clear your visitors list?"))return;try{await SB.raw.rpc("cly_clear_visitors",{p_me:me()})}catch(e){}list=[];o.remove();paintRow()};
+  load();
+}
+
+setInterval(()=>{if(!$("cvbtn"))paintRow()},1500);
+setTimeout(load,2500);setInterval(load,60000);
+})();
+</script>
