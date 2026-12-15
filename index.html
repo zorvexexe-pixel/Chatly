@@ -1185,8 +1185,8 @@ function heart(id,el){const m=cur.find(x=>(x.id||String(x.ts))===id);if(!m||m.de
   if(navigator.vibrate)try{navigator.vibrate(10)}catch(_){}
   if(!(m.rc&&m.rc[uname()]==="\u2764\uFE0F"))react(id,"\u2764\uFE0F")}
 const likeList=()=>window.clyLikes?window.clyLikes():[];
-const likeSeen=()=>+localStorage.getItem("cly_like_seen_"+uname())||0;
-const newLikes=()=>likeList().filter(x=>x.ts>likeSeen()).length;
+const likeKeys=()=>{try{return new Set(JSON.parse(localStorage.getItem("cly_like_keys_"+uname())||"[]"))}catch(e){return new Set()}};
+const newLikes=()=>{const k=likeKeys();return likeList().filter(x=>!k.has(x.key)).length};
 function inboxHTML(){const pin=pendingIn(),all=followers(),lk=likeList(),v=window._ib;
   const nm=x=>(usersCache[x]&&usersCache[x].name)||x;
   const row=(x,txt,btns,nw)=>`<div class="inrow${nw?" new":""}" data-bu="${esc(x)}">${avatar(x,nm(x),44)}<div class="t2"><b>${esc(nm(x))}</b><small>${txt}</small></div><div class="fb">${btns}</div></div>`;
@@ -1194,11 +1194,11 @@ function inboxHTML(){const pin=pendingIn(),all=followers(),lk=likeList(),v=windo
   if(v==="f")return back("New followers")+(all.length?[...pin,...all.filter(x=>!pin.includes(x))].map(x=>pin.includes(x)
       ?row(x,"started following you",`<button class="pri" data-ia="acc" data-u="${esc(x)}">Follow back</button><button data-ia="dec" data-u="${esc(x)}">Decline</button>`,1)
       :row(x,"@"+esc(x)+" follows you",isFriend(x)?`<button data-ia="msg" data-u="${esc(x)}">Message</button>`:"")).join(""):`<div class="inempty">No followers yet</div>`);
-  if(v==="l"){const old=window._likeOld||0;return back("Likes")+(lk.length?lk.map(l=>row(l.user,"❤️ liked your "+(l.kind==="video"?"video":l.kind==="img"?"photo":"status")+(l.ref?" “"+esc(l.ref)+"”":"")+" · "+window.clyAgo(l.ts),"",l.ts>old)).join(""):`<div class="inempty">No likes yet</div>`)}
+  if(v==="l"){const nw=window._likeNew||new Set();return back("Likes")+(lk.length?lk.map(l=>row(l.user,(typeof rsvg==="function"?rsvg(l.emoji):esc(l.emoji))+" reacted to your message"+(l.ref?" “"+esc(l.ref)+"”":""),isFriend(l.user)?`<button data-ia="msg" data-u="${esc(l.user)}">Message</button>`:"",nw.has(l.key))).join(""):`<div class="inempty">No likes yet</div>`)}
   const cat=(k,ic,bg,t,sub,n)=>`<button data-ia="cat" data-u="${k}" style="display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;background:none;border:0;color:var(--text);font:inherit;text-align:left;cursor:pointer"><span class="av" style="background:${bg};width:52px;height:52px;font-size:24px">${ic}</span><span style="flex:1;min-width:0"><b style="display:block">${t}</b><small style="color:var(--sub)">${sub}</small></span>${n?`<span style="background:#fe2c55;color:#fff;border-radius:12px;padding:1px 8px;font-size:12px;font-weight:700">${n}</span>`:""}<span style="color:var(--sub)">›</span></button>`;
   return cat("f","👥","#20aaff","New followers",pin.length?esc(nm(pin[0]))+" started following you":all.length+" followers",pin.length)
-    +cat("l","❤️","#fe2c55","Likes",lk.length?esc(nm(lk[0].user))+" liked your status":"No likes yet",newLikes())}
-async function inboxAct(a,u){if(a==="cat"){window._ib=u;if(u==="l"){window._likeOld=likeSeen();localStorage.setItem("cly_like_seen_"+uname(),Date.now())}drawRooms();reqDot();return}if(a==="msg"){setTab("chats");openDM(u);return}if(a==="acc")await acceptReq(u);else if(a==="dec")await declineReq(u);drawRooms();reqDot()}
+    +cat("l","❤️","#fe2c55","Likes",lk.length?esc(nm(lk[0].user))+" reacted to your message":"No likes yet",newLikes())}
+async function inboxAct(a,u){if(a==="cat"){window._ib=u;if(u==="l"){const k=likeKeys();window._likeNew=new Set(likeList().filter(x=>!k.has(x.key)).map(x=>x.key));try{localStorage.setItem("cly_like_keys_"+uname(),JSON.stringify(likeList().map(x=>x.key).slice(0,400)))}catch(e){}}drawRooms();reqDot();return}if(a==="msg"){setTab("chats");openDM(u);return}if(a==="acc")await acceptReq(u);else if(a==="dec")await declineReq(u);drawRooms();reqDot()}
 $("back").addEventListener("click",()=>{if(window._tab==="inbox"){$("fab").style.display="none";$("sbar").style.display="none";drawRooms()}});
 function refreshLock(){const bar=$("lockbar");if(!bar)return;const o=room&&db?dmOther(room):null;
   if(!o||isFriend(o)){bar.hidden=true;$("f").style.display="";return}
@@ -4790,11 +4790,17 @@ const cg=$("cig");if(cg){cg.setAttribute("aria-label","Options");cg.innerHTML='<
 <script id="cly-badges">
 (function(){
 const B={owner:["👑 Owner","#d97706"],developer:["💻 Developer","#7c3aed"],staff:["🛡️ Staff","#0284c7"],member:["⭐ Member","#16a34a"]};
-let map={},at=0;
-async function load(){at=Date.now();try{const r=await SB.raw.from("cly_badges").select("username,badge");if(!r.error){map={};r.data.forEach(x=>map[x.username]=x.badge)}}catch(e){}}
+const TICK='<svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px"><circle cx="12" cy="12" r="11" fill="#1d9bf0"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+let map={},ver={},at=0;
+async function load(){at=Date.now();
+  try{const r=await SB.raw.from("cly_badges").select("username,badge");if(!r.error){map={};r.data.forEach(x=>map[x.username]=x.badge)}}catch(e){}
+  try{const r=await SB.raw.from("cly_verified").select("username");if(!r.error){ver={};r.data.forEach(x=>ver[x.username]=1)}}catch(e){}
+}
 function put(el,u){
   if(!el)return;
-  let t=el.querySelector(":scope>.clybg");const k=u&&map[u];
+  let v=el.querySelector(":scope>.clyvf"),t=el.querySelector(":scope>.clybg");
+  const k=u&&map[u],isv=u&&ver[u];
+  if(!isv){if(v)v.remove()}else if(!v){v=document.createElement("span");v.className="clyvf";v.style.cssText="margin-left:5px";v.title="Verified";v.innerHTML=TICK;el.appendChild(v)}
   if(!B[k]){if(t)t.remove();return}
   if(t&&t.dataset.k===k)return;
   if(!t){t=document.createElement("span");t.className="clybg";el.appendChild(t)}
@@ -4809,6 +4815,7 @@ function paint(){
   document.querySelectorAll(".frow").forEach(e=>put(e.querySelector(".fi b"),at_(e.querySelector(".fi span"))));
   document.querySelectorAll(".inrow[data-bu]").forEach(e=>put(e.querySelector(".t2 b"),e.dataset.bu));
   document.querySelectorAll("#list .room").forEach(e=>{let u=e.dataset.u;try{if(!u&&e.dataset.r)u=dmOther(e.dataset.r)}catch(x){}put(e.querySelector("b"),u)});
+  document.querySelectorAll("#msgs .m:not(.me)").forEach(e=>{const s=e.querySelector(":scope>.n span[data-pu]:not(.cxav)");if(s)put(s,s.dataset.pu)});
   document.querySelectorAll("#owl .owr").forEach(e=>{
     const u=at_(e.querySelector(".owi small"));if(!u)return;
     put(e.querySelector(".owi b"),u);
@@ -4817,6 +4824,14 @@ function paint(){
       b.onclick=()=>pick(u);e.appendChild(b)}
   });
 }
+async function rpc(fn,args){
+  let c=window._oc;
+  if(!c){c=(prompt("Owner passcode")||"").trim();if(!c)return false}
+  const r=await SB.raw.rpc(fn,{...args,code:c});
+  if(r.error){const m=String(r.error.message||"");if(/wrong owner code/i.test(m))window._oc="";
+    alert("Save nahi hua: "+(/could not find the function|schema cache/i.test(m)?"Supabase mein SQL run karna baaki hai.":m));return false}
+  window._oc=c;await load();paint();return true;
+}
 async function pick(u){
   if(!(await isOwner()))return;
   const o=document.createElement("div");
@@ -4824,19 +4839,137 @@ async function pick(u){
   const box=document.createElement("div");
   box.style.cssText="width:100%;max-width:500px;background:var(--panel);color:var(--text);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px";
   const h=document.createElement("b");h.textContent="Badge for @"+u;box.appendChild(h);
-  const add=(label,fn)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.style.cssText="border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:12px;padding:12px;font:inherit;cursor:pointer";b.onclick=fn;box.appendChild(b)};
-  const set=async k=>{
-    o.remove();
-    let c=window._oc;
-    if(!c){c=(prompt("Owner passcode")||"").trim();if(!c)return}
-    const r=await SB.raw.rpc("owner_set_badge",{target:u,new_badge:k,code:c});
-    if(r.error){const m=String(r.error.message||"");if(/wrong owner code/i.test(m))window._oc="";alert("Badge save nahi hua: "+m);return}
-    window._oc=c;await load();paint();alert("Badge update ho gaya");
-  };
-  Object.keys(B).forEach(k=>add(B[k][0],()=>set(k)));
-  add("Badge hatao",()=>set(""));add("Cancel",()=>o.remove());
+  const add=(label,fn)=>{const b=document.createElement("button");b.type="button";b.innerHTML=label;b.style.cssText="border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:12px;padding:12px;font:inherit;cursor:pointer";b.onclick=fn;box.appendChild(b)};
+  Object.keys(B).forEach(k=>add(B[k][0],async()=>{o.remove();if(await rpc("owner_set_badge",{target:u,new_badge:k}))alert("Badge update ho gaya")}));
+  add("Badge hatao",async()=>{o.remove();if(await rpc("owner_set_badge",{target:u,new_badge:""}))alert("Badge hata diya")});
+  add(ver[u]?"✔️ Verified tick hatao":"✔️ Verified tick do",async()=>{o.remove();if(await rpc("owner_set_verified",{target:u,on_off:!ver[u]}))alert(ver[u]?"Verified ho gaya":"Verified hata diya")});
+  add("Cancel",()=>o.remove());
   o.appendChild(box);document.body.appendChild(o);
 }
 load();setInterval(paint,800);
+})();
+</script>
+<script id="cly-social">
+(function(){
+const $=id=>document.getElementById(id);
+const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const U=()=>{try{return uname()}catch(e){return""}};
+const day=d=>d.toLocaleDateString("sv");
+const T=()=>day(new Date()),Y=()=>{const d=new Date();d.setDate(d.getDate()-1);return day(d)};
+
+/* ===== Likes (reactions on my messages) -> Inbox > Likes ===== */
+let likes=[];
+async function loadLikes(){
+  const u=U();if(!u||typeof db==="undefined"||!db||!window.SB||!SB.raw)return;
+  try{
+    const r=await SB.raw.from("docs").select("path,rc:data->rc,txt:data->>text,ts:data->ts,room:data->>room")
+      .eq("collection","messages").eq("data->>uid",u).not("data->rc","is",null).limit(400);
+    if(r.error||!r.data)return;
+    const out=[];
+    r.data.forEach(x=>{const rc=x.rc||{};Object.keys(rc).forEach(k=>{if(k===u||!rc[k])return;
+      out.push({user:k,emoji:String(rc[k]),ts:+x.ts||0,ref:String(x.txt||"").replace(/^📊\s*/,"").slice(0,40),room:x.room,key:x.path+"|"+k+"|"+rc[k]})})});
+    out.sort((a,b)=>b.ts-a.ts);likes=out.slice(0,150);
+    try{reqDot()}catch(e){}
+  }catch(e){}
+}
+window.clyLikes=()=>likes;
+setInterval(loadLikes,6000);setTimeout(loadLikes,1500);
+
+/* ===== Streaks ===== */
+let streaks={};
+async function loadStreaks(){
+  const u=U();if(!u||!window.SB||!SB.raw)return;
+  try{
+    const r=await SB.raw.from("docs").select("path,data").eq("collection","streaks").ilike("path","%"+u+"%").limit(300);
+    if(r.error||!r.data)return;
+    const m={};r.data.forEach(x=>{const d=x.data;if(d&&(d.m||[]).includes(u))m[x.path.split("/").pop()]=d});streaks=m;
+  }catch(e){}
+}
+function streakOf(id){const s=streaks[id];if(!s)return 0;return(s.last===T()||s.last===Y())?(s.c||0):0}
+async function onSent(d){
+  const me=U();if(!me||!d||!d.room||String(d.uid||"").toLowerCase()!==me)return;
+  const r=roomDocs.find(x=>x.id===d.room);if(!r||!r.dm)return;
+  const other=r.members.find(x=>x!==me);if(!other)return;
+  const path="streaks/"+r.id,t=T(),y=Y();
+  let s;try{const g=await db.doc(path).get();s=g.exists?g.data():null}catch(e){return}
+  s=s||{u:{},c:0,last:""};s.m=r.members;s.u=s.u||{};s.u[me]=t;
+  if(s.u[other]===t&&s.last!==t){s.c=(s.last===y)?(s.c||0)+1:1;s.last=t}
+  streaks[r.id]=s;
+  try{await db.doc(path).set(s)}catch(e){}
+}
+function hook(){
+  if(typeof db==="undefined"||!db||db.__sk)return;
+  const oc=db.collection;db.__sk=1;
+  db.collection=function(n){const c=oc.apply(this,arguments);if(n!=="messages"||!c.add)return c;
+    const a=c.add;c.add=async function(d){const r=await a.apply(this,arguments);try{onSent(d)}catch(e){}return r};return c};
+}
+setInterval(hook,1000);setInterval(loadStreaks,8000);setTimeout(loadStreaks,2000);
+function paintStreaks(){
+  document.querySelectorAll("#list .room[data-r]").forEach(e=>{
+    const b=e.querySelector("b");if(!b)return;const n=streakOf(e.dataset.r);let t=b.querySelector(":scope>.clysk");
+    if(n<2){if(t)t.remove();return}
+    if(!t){t=document.createElement("span");t.className="clysk";t.style.cssText="margin-left:6px;font-size:12px;font-weight:700;color:#f97316";b.appendChild(t)}
+    const txt="🔥"+n;if(t.textContent!==txt)t.textContent=txt;
+  });
+  const ti=$("title");if(!ti)return;let sp=$("clyStreak");
+  if(!sp){sp=document.createElement("span");sp.id="clyStreak";sp.style.cssText="margin-left:6px;font-size:13px;font-weight:700;color:#f97316";ti.after(sp)}
+  const n=(typeof room!=="undefined"&&room&&$("chat")&&$("chat").style.display==="flex")?streakOf(room):0;
+  const txt=n>=2?"🔥"+n:"";if(sp.textContent!==txt)sp.textContent=txt;
+}
+setInterval(paintStreaks,900);
+
+/* ===== Polls ===== */
+const st=document.createElement("style");st.textContent=
+".clypoll{margin:4px 0 2px;min-width:210px}.clypoll .pq{font-weight:700;margin-bottom:8px}"+
+".clypoll button.po{position:relative;display:block;width:100%;text-align:left;margin:5px 0;padding:9px 10px;border:1px solid var(--line,#334155);border-radius:10px;background:transparent;color:inherit;font:inherit;overflow:hidden;cursor:pointer}"+
+".clypoll .pb{position:absolute;left:0;top:0;bottom:0;background:#3b6fe055;width:0;transition:width .25s}"+
+".clypoll .pt{position:relative;display:flex;justify-content:space-between;gap:10px}.clypoll button.po.mine{border-color:#3b6fe0}"+
+".clypoll .pf{font-size:11px;opacity:.7;margin-top:4px}"+
+"#clypf input{width:100%;box-sizing:border-box;margin:5px 0;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit}";
+document.head.appendChild(st);
+const mkPoll=(el,m)=>{
+  [...el.childNodes].forEach(n=>{if(n.nodeType===3||(n.nodeType===1&&n.tagName==="A"))n.remove()});
+  const pv=m.pv||{},o=m.poll.o||[],c=o.map(()=>0);Object.values(pv).forEach(i=>{if(c[i]!=null)c[i]++});
+  const tot=c.reduce((a,b)=>a+b,0),my=pv[U()];
+  const w=document.createElement("div");w.className="clypoll";
+  w.innerHTML='<div class="pq">📊 '+E(m.poll.q)+'</div>'+o.map((t,i)=>{const p=tot?Math.round(c[i]/tot*100):0;
+    return '<button type="button" class="po'+(my===i?" mine":"")+'" data-i="'+i+'"><span class="pb" style="width:'+p+'%"></span><span class="pt"><span>'+(my===i?"✓ ":"")+E(t)+'</span><span>'+c[i]+(tot?" · "+p+"%":"")+'</span></span></button>'}).join("")+
+    '<div class="pf">'+tot+' vote'+(tot===1?"":"s")+' · tap to vote</div>';
+  const at=el.querySelector(":scope>.rch")||el.querySelector(":scope>.t");el.insertBefore(w,at);
+  w.onclick=async ev=>{
+    const b=ev.target.closest("button.po");if(!b)return;ev.stopPropagation();
+    const i=+b.dataset.i,u=U();if(!m.id)return;
+    let base=m.pv||{};try{const g=await db.doc("messages/"+m.id).get();if(g.exists)base=g.data().pv||{}}catch(e){}
+    const nv={...base};if(nv[u]===i)delete nv[u];else nv[u]=i;
+    m.pv=nv;try{render(rawCur)}catch(e){}
+    try{await db.doc("messages/"+m.id).update({pv:nv})}catch(e){alert("Vote nahi hua: "+((e&&e.message)||e))}
+  };
+};
+function scanPolls(){
+  const box=$("msgs");if(!box)return;
+  box.querySelectorAll(".m:not([data-pl])").forEach(el=>{
+    el.setAttribute("data-pl","1");
+    let m=null;try{m=rawCur.find(x=>String(x.id||x.ts)===String(el.dataset.id))}catch(e){}
+    if(m&&m.poll&&!m.del&&Array.isArray(m.poll.o))mkPoll(el,m);
+  });
+}
+if($("msgs")){new MutationObserver(scanPolls).observe($("msgs"),{childList:true});scanPolls()}
+const am=$("cxa");
+function pollForm(){
+  const pn=am.querySelector(".pn");
+  pn.innerHTML='<h3>New poll</h3><div id="clypf"><input id="clypq" maxlength="120" placeholder="Question"><input class="clypo" maxlength="60" placeholder="Option 1"><input class="clypo" maxlength="60" placeholder="Option 2"></div><button type="button" class="cxb" id="clypadd">+ Add option</button><button type="button" class="cxb pri" id="clypsend">Send poll</button><button type="button" class="cxb" id="clypx">Cancel</button>';
+  $("clypx").onclick=()=>{am.hidden=true};
+  $("clypadd").onclick=()=>{const n=pn.querySelectorAll(".clypo").length;if(n>=5)return;const i=document.createElement("input");i.className="clypo";i.maxLength=60;i.placeholder="Option "+(n+1);$("clypf").appendChild(i)};
+  $("clypsend").onclick=()=>{
+    const q=$("clypq").value.trim(),o=[...pn.querySelectorAll(".clypo")].map(x=>x.value.trim()).filter(Boolean);
+    if(!q||o.length<2){alert("Question aur kam se kam 2 options daalo.");return}
+    if(!room)return;am.hidden=true;
+    postRaw({room,text:"📊 "+q,poll:{q,o},pv:{},uid:me.id,name:me.name,ts:Date.now()});
+  };
+}
+if(am)new MutationObserver(()=>{
+  const x=$("cxax");if(!x||$("cxap")||!$("cxal"))return;
+  const b=document.createElement("button");b.type="button";b.className="cxb";b.id="cxap";b.textContent="📊 Poll";b.onclick=pollForm;x.before(b);
+}).observe(am,{childList:true,subtree:true});
 })();
 </script>
