@@ -4841,16 +4841,66 @@ async function pick(u){
   box.style.cssText="width:100%;max-width:500px;background:var(--panel);color:var(--text);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px";
   const h=document.createElement("b");h.textContent="Badge for @"+u;box.appendChild(h);
   const add=(label,fn)=>{const b=document.createElement("button");b.type="button";b.innerHTML=label;b.style.cssText="border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:12px;padding:12px;font:inherit;cursor:pointer";b.onclick=fn;box.appendChild(b)};
-  Object.keys(B).forEach(k=>add(B[k][0],async()=>{o.remove();if(await rpc("owner_set_badge",{target:u,new_badge:k}))alert("Badge updated")}));
+  Object.keys(B).filter(k=>k!=="owner").forEach(k=>add(B[k][0],async()=>{o.remove();if(await rpc("owner_set_badge",{target:u,new_badge:k}))alert("Badge updated")}));
   add("Remove badge",async()=>{o.remove();if(await rpc("owner_set_badge",{target:u,new_badge:""}))alert("Badge removed")});
+  add("👑 Transfer Owner to @"+u,async()=>{
+    const ok=await (window.clyIOSConfirm?window.clyIOSConfirm("Transfer Owner?","Your account will immediately lose the Owner badge. @"+u+" will become the only Owner.","Transfer",true):Promise.resolve(confirm("Transfer Owner to @"+u+"?")));
+    if(!ok)return;
+    o.remove();
+    if(await rpc("owner_transfer_badge",{target:u}))alert("Owner transferred to @"+u+". Your account is no longer Owner.");
+  });
+  add((myBlocked&&myBlocked().includes(u)?"Unblock @":"Block @")+u,async()=>{
+    o.remove();
+    const was=(myBlocked()||[]).includes(u);
+    const ok=window.clyIOSConfirm?await window.clyIOSConfirm((was?"Unblock @":"Block @")+u+"?",was?"Their messages will be visible again.":"You won't see their messages anymore.",was?"Unblock":"Block",!was):confirm((was?"Unblock ":"Block ")+u+"?");
+    if(!ok)return;
+    try{
+      const current=[...(myBlocked()||[])],next=was?current.filter(x=>x!==u):[...current,u];
+      await db.doc("users/"+uname()).update({blocked:next});
+      usersCache[uname()]={...(usersCache[uname()]||{}),blocked:next};
+      if(typeof render==="function")render(rawCur||[]);
+      alert(was?"User unblocked.":"User blocked.");
+    }catch(err){alert("Block update failed: "+((err&&err.message)||err))}
+  });
   const isV=!!(ver[u]||(usersCache[u]&&usersCache[u].verified===true));
   add(isV?"✔️ Remove verified tick":"✔️ Give verified tick",async()=>{o.remove();const on=!isV;
-    try{await db.doc("users/"+u).update({verified:on});if(usersCache[u])usersCache[u].verified=on;if(on)ver[u]=1;else delete ver[u]}
-    catch(e){alert("Couldn't save: "+((e&&e.message)||e));return}
-    try{if(on)await SB.raw.from("cly_verified").upsert({username:u});else await SB.raw.from("cly_verified").delete().eq("username",u)}catch(e){}
-    if(!on)delete ver[u];paint();alert(on?"Verified":"Verification removed")});
+    if(await rpc("owner_set_verified",{target:u,on_off:on})){
+      if(usersCache[u])usersCache[u].verified=on;
+      paint();alert(on?"Verified":"Verification removed");
+    }});
   add("Cancel",()=>o.remove());
   o.appendChild(box);document.body.appendChild(o);
+}
+window.clyOpenQuickModeration=pick;
+let holdTimer=null,holdTarget=null,holdFired=false;
+function usernameForMessage(m){
+  if(!m)return null;
+  const self=(typeof me!=="undefined"&&me)?me:null;
+  if((self&&m.uid&&m.uid===self.id)||String(m.name||"").toLowerCase()===String(self&&self.name||"").toLowerCase())return null;
+  const keys=Object.keys(usersCache||{});
+  let found=keys.find(k=>k===m.uid||usersCache[k]?.id===m.uid||usersCache[k]?.uid===m.uid);
+  if(!found)found=keys.find(k=>String(usersCache[k]?.name||"").trim().toLowerCase()===String(m.name||"").trim().toLowerCase());
+  if(!found){try{const peer=dmOther(room);if(peer&&String((roomDocs.find(r=>r.id===room)?.names||{})[peer]||peer).trim().toLowerCase()===String(m.name||"").trim().toLowerCase())found=peer}catch(e){}}
+  return found||null;
+}
+const msgBox=document.getElementById("msgs");
+if(msgBox){
+  const cancelHold=()=>{if(holdTimer)clearTimeout(holdTimer);holdTimer=null;holdTarget=null};
+  msgBox.addEventListener("pointerdown",async e=>{
+    const el=e.target.closest(".m");if(!el||el.classList.contains("me"))return;
+    const id=el.dataset.id;if(!id)return;
+    cancelHold();holdFired=false;holdTarget=el;
+    holdTimer=setTimeout(async()=>{
+      if(!holdTarget||!document.body.contains(holdTarget))return;
+      if(!(await isOwner()))return;
+      const msg=(cur||[]).find(x=>(x.id||String(x.ts))===id);
+      const u=usernameForMessage(msg);if(!u){alert("Couldn't identify this account. Try opening their profile first.");return}
+      holdFired=true;window._ptd=Date.now();pick(u);
+      if(navigator.vibrate)try{navigator.vibrate(25)}catch(_){}
+    },3000);
+  });
+  ["pointerup","pointercancel","pointerleave","scroll"].forEach(ev=>msgBox.addEventListener(ev,cancelHold,{passive:true}));
+  msgBox.addEventListener("contextmenu",e=>{if(holdFired)e.preventDefault()});
 }
 load();setInterval(paint,800);
 })();
