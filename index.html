@@ -4393,6 +4393,7 @@ const ROWS=[
 ];
 const IDX={hi:1,ne:2,pt:3,es:4};
 const EN=new Map(ROWS.map(r=>[r[0],r]));
+const REV=new Map();ROWS.forEach(r=>{for(let i=1;i<r.length;i++){const v=r[i];if(v&&v!==r[0]&&!EN.has(v)&&!REV.has(v))REV.set(v,r[0])}});
 const tr=(en,l)=>{const r=EN.get(en),i=IDX[l];return r&&i?r[i]:en};
 const ORIG=new WeakMap();let touched=false;
 function applyUi(){
@@ -4402,7 +4403,7 @@ function applyUi(){
   nodes.forEach(n=>{
     const raw=n.nodeValue,t=raw.trim();let o=ORIG.get(n);
     if(o!==undefined&&!EN.get(o).includes(t)){ORIG.delete(n);o=undefined}
-    if(o===undefined){if(EN.has(t)){o=t;ORIG.set(n,t)}else return}
+    if(o===undefined){if(EN.has(t)){o=t;ORIG.set(n,t)}else if(REV.has(t)){o=REV.get(t);ORIG.set(n,o)}else return}
     const want=tr(o,lang);if(t!==want)n.nodeValue=raw.replace(t,want);
   });
   document.querySelectorAll("[data-ph]").forEach(e=>{e.placeholder=tr(e.dataset.ph,lang)});
@@ -4418,7 +4419,7 @@ let pick="en",forced=false;
 function drawLangs(){
   const q=$("cxlq").value.trim().toLowerCase();
   const L=LANGS.filter(l=>!q||l[1].toLowerCase().includes(q)||l[2].toLowerCase().includes(q)||l[0].toLowerCase()===q);
-  $("cxll").innerHTML=L.length?L.map(l=>'<div class="cxr'+(l[0]===pick?" on":"")+'" data-c="'+E(l[0])+'"><div><b>'+E(l[1])+'</b><small>'+E(l[2])+'</small></div>'+S(IC.check)+'</div>').join(""):'<div class="cxemp">No language found</div>';
+  $("cxll").innerHTML=L.length?L.map(l=>'<div class="cxr'+(l[0]===pick?" on":"")+'" data-c="'+E(l[0])+'"><div><b>'+E(getLang()==="en"?l[2]:l[1])+'</b>'+(getLang()==="en"?'':'<small>'+E(l[2])+'</small>')+'</div>'+S(IC.check)+'</div>').join(""):'<div class="cxemp">No language found</div>';
 }
 function openLang(f){forced=!!f;pick=getLang();$("cxlq").value="";$("cxlx").style.visibility=forced?"hidden":"visible";drawLangs();lp.hidden=false;applyUi()}
 $("cxlq").oninput=drawLangs;
@@ -4559,7 +4560,7 @@ document.addEventListener("click",e=>{
   const hb=t.closest(".cxtr .cxx");if(hb){e.stopImmediatePropagation();e.preventDefault();const id=hb.dataset.cxid;delete TR[id];paintTr(id);return}
   if(t.closest("#cxp,#cxn,#cxl,#cxg"))return;
   const c2=t.closest("#cia2");
-  if(c2){e.stopImmediatePropagation();e.preventDefault();const o=peerOf(room);if(o)openProfile(o);else{const rr=allRooms().find(x=>x.id===room);if(rr&&rr.members&&rr.members.length>1)openMembers(room);else toast("Couldn't find this chat's profile")}return}
+  if(c2){e.stopImmediatePropagation();e.preventDefault();const o=peerOf(room);if(o)openProfile(o);else{const rr=allRooms().find(x=>x.id===room);if(rr&&rr.members&&rr.members.length>1)openMembers(room);else (()=>{const n=document.getElementById("note");if(n){n.hidden=false;n.textContent="Couldn't find this chat's profile";setTimeout(()=>n.hidden=true,2600)}})()}return}
   let u=null;const pu=t.closest("[data-pu]");
   if(pu)u=pu.dataset.pu;
   else{
@@ -4787,17 +4788,27 @@ const cg=$("cig");if(cg){cg.setAttribute("aria-label","Options");cg.innerHTML='<
 
 <script id="cly-badges">
 (function(){
-const B={owner:["👑 Owner","#d97706"],developer:["💻 Developer","#7c3aed"],staff:["🛡️ Staff","#0284c7"],member:["⭐ Member","#16a34a"]};
+const B={owner:["👑 Owner","#d97706"],admin:["⚙️ Admin","#dc2626"],developer:["💻 Developer","#7c3aed"],staff:["🛡️ Staff","#0284c7"],member:["⭐ Member","#16a34a"]};
 const TICK='<svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px"><circle cx="12" cy="12" r="11" fill="#1d9bf0"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 let map={},ver={},at=0;
+try{const c=JSON.parse(localStorage.getItem("cly_badge_cache")||"{}");map=c.map||{};ver=c.ver||{}}catch(e){}
+const saveCache=()=>{try{localStorage.setItem("cly_badge_cache",JSON.stringify({map,ver}))}catch(e){}};
 async function load(){at=Date.now();
-  try{const r=await SB.raw.from("cly_badges").select("username,badge");if(r.error)console.warn("cly_badges:",r.error.message);else{map={};r.data.forEach(x=>map[String(x.username||"").trim().toLowerCase()]=x.badge)}}catch(e){console.warn(e)}
-  try{const r=await SB.raw.from("cly_verified").select("username");if(r.error)console.warn("cly_verified:",r.error.message);else{ver={};r.data.forEach(x=>ver[String(x.username||"").trim().toLowerCase()]=1)}}catch(e){console.warn(e)}
+  try{const r=await SB.raw.from("cly_badges").select("username,badge");if(r.error)console.warn("cly_badges:",r.error.message);else if(Array.isArray(r.data)){const m={};r.data.forEach(x=>m[String(x.username||"").trim().toLowerCase()]=x.badge);map=m}}catch(e){console.warn(e)}
+  try{const r=await SB.raw.from("cly_verified").select("username");if(r.error)console.warn("cly_verified:",r.error.message);else if(Array.isArray(r.data)){const m={};r.data.forEach(x=>m[String(x.username||"").trim().toLowerCase()]=1);ver=m}}catch(e){console.warn(e)}
+  saveCache();paint();
 }
+const roleOf=u=>{u=String(u||"").trim().toLowerCase();const r=usersCache[u]&&usersCache[u].role;return B[r]?r:(B[map[u]]?map[u]:"member")};
+window.clyRoleOf=roleOf;window.clyRoles=B;
+window.clyIsVerified=u=>{u=String(u||"").trim().toLowerCase();return !!(ver[u]||(usersCache[u]&&usersCache[u].verified===true))};
+window.clySetRole=async(u,k)=>{u=String(u||"").trim().toLowerCase();await db.doc("users/"+u).update({role:k});if(usersCache[u])usersCache[u].role=k;
+  try{if(k==="member")await SB.raw.from("cly_badges").delete().eq("username",u);else await SB.raw.from("cly_badges").upsert({username:u,badge:k})}catch(e){}paint()};
+window.clySetVerified=async(u,on)=>{u=String(u||"").trim().toLowerCase();await db.doc("users/"+u).update({verified:!!on});if(usersCache[u])usersCache[u].verified=!!on;if(on)ver[u]=1;else delete ver[u];
+  try{if(on)await SB.raw.from("cly_verified").upsert({username:u});else await SB.raw.from("cly_verified").delete().eq("username",u)}catch(e){}saveCache();paint()};
 function put(el,u,nb){
   if(!el)return;u=u?String(u).trim().toLowerCase():u;
   let v=el.querySelector(":scope>.clyvf"),t=el.querySelector(":scope>.clybg");
-  const k=u&&map[u],isv=u&&(ver[u]||(typeof usersCache!=="undefined"&&usersCache[u]&&usersCache[u].verified===true));
+  const k=u&&roleOf(u),isv=u&&(ver[u]||(typeof usersCache!=="undefined"&&usersCache[u]&&usersCache[u].verified===true));
   if(!isv){if(v)v.remove()}else if(!v){v=document.createElement("span");v.className="clyvf";v.style.cssText="margin-left:5px;display:inline-block;flex:none";v.title="Verified";v.innerHTML=TICK;el.appendChild(v)}
   if(nb){if(t)t.remove();return}
   if(!B[k]){if(t)t.remove();return}
@@ -4841,68 +4852,21 @@ async function pick(u){
   box.style.cssText="width:100%;max-width:500px;background:var(--panel);color:var(--text);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px";
   const h=document.createElement("b");h.textContent="Badge for @"+u;box.appendChild(h);
   const add=(label,fn)=>{const b=document.createElement("button");b.type="button";b.innerHTML=label;b.style.cssText="border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:12px;padding:12px;font:inherit;cursor:pointer";b.onclick=fn;box.appendChild(b)};
-  Object.keys(B).filter(k=>k!=="owner").forEach(k=>add(B[k][0],async()=>{o.remove();if(await rpc("owner_set_badge",{target:u,new_badge:k}))alert("Badge updated")}));
-  add("Remove badge",async()=>{o.remove();if(await rpc("owner_set_badge",{target:u,new_badge:""}))alert("Badge removed")});
-  add("👑 Transfer Owner to @"+u,async()=>{
-    const ok=await (window.clyIOSConfirm?window.clyIOSConfirm("Transfer Owner?","Your account will immediately lose the Owner badge. @"+u+" will become the only Owner.","Transfer",true):Promise.resolve(confirm("Transfer Owner to @"+u+"?")));
-    if(!ok)return;
-    o.remove();
-    if(await rpc("owner_transfer_badge",{target:u}))alert("Owner transferred to @"+u+". Your account is no longer Owner.");
-  });
-  add((myBlocked&&myBlocked().includes(u)?"Unblock @":"Block @")+u,async()=>{
-    o.remove();
-    const was=(myBlocked()||[]).includes(u);
-    const ok=window.clyIOSConfirm?await window.clyIOSConfirm((was?"Unblock @":"Block @")+u+"?",was?"Their messages will be visible again.":"You won't see their messages anymore.",was?"Unblock":"Block",!was):confirm((was?"Unblock ":"Block ")+u+"?");
-    if(!ok)return;
-    try{
-      const current=[...(myBlocked()||[])],next=was?current.filter(x=>x!==u):[...current,u];
-      await db.doc("users/"+uname()).update({blocked:next});
-      usersCache[uname()]={...(usersCache[uname()]||{}),blocked:next};
-      if(typeof render==="function")render(rawCur||[]);
-      alert(was?"User unblocked.":"User blocked.");
-    }catch(err){alert("Block update failed: "+((err&&err.message)||err))}
-  });
+  Object.keys(B).forEach(k=>add(B[k][0],async()=>{o.remove();try{await window.clySetRole(u,k);alert("Role updated")}catch(e){alert("Couldn't save: "+((e&&e.message)||e))}}));
   const isV=!!(ver[u]||(usersCache[u]&&usersCache[u].verified===true));
   add(isV?"✔️ Remove verified tick":"✔️ Give verified tick",async()=>{o.remove();const on=!isV;
-    if(await rpc("owner_set_verified",{target:u,on_off:on})){
-      if(usersCache[u])usersCache[u].verified=on;
-      paint();alert(on?"Verified":"Verification removed");
-    }});
+    try{await db.doc("users/"+u).update({verified:on});if(usersCache[u])usersCache[u].verified=on;if(on)ver[u]=1;else delete ver[u]}
+    catch(e){alert("Couldn't save: "+((e&&e.message)||e));return}
+    try{if(on)await SB.raw.from("cly_verified").upsert({username:u});else await SB.raw.from("cly_verified").delete().eq("username",u)}catch(e){}
+    if(!on)delete ver[u];paint();alert(on?"Verified":"Verification removed")});
   add("Cancel",()=>o.remove());
   o.appendChild(box);document.body.appendChild(o);
 }
-window.clyOpenQuickModeration=pick;
-let holdTimer=null,holdTarget=null,holdFired=false;
-function usernameForMessage(m){
-  if(!m)return null;
-  const self=(typeof me!=="undefined"&&me)?me:null;
-  if((self&&m.uid&&m.uid===self.id)||String(m.name||"").toLowerCase()===String(self&&self.name||"").toLowerCase())return null;
-  const keys=Object.keys(usersCache||{});
-  let found=keys.find(k=>k===m.uid||usersCache[k]?.id===m.uid||usersCache[k]?.uid===m.uid);
-  if(!found)found=keys.find(k=>String(usersCache[k]?.name||"").trim().toLowerCase()===String(m.name||"").trim().toLowerCase());
-  if(!found){try{const peer=dmOther(room);if(peer&&String((roomDocs.find(r=>r.id===room)?.names||{})[peer]||peer).trim().toLowerCase()===String(m.name||"").trim().toLowerCase())found=peer}catch(e){}}
-  return found||null;
-}
-const msgBox=document.getElementById("msgs");
-if(msgBox){
-  const cancelHold=()=>{if(holdTimer)clearTimeout(holdTimer);holdTimer=null;holdTarget=null};
-  msgBox.addEventListener("pointerdown",async e=>{
-    const el=e.target.closest(".m");if(!el||el.classList.contains("me"))return;
-    const id=el.dataset.id;if(!id)return;
-    cancelHold();holdFired=false;holdTarget=el;
-    holdTimer=setTimeout(async()=>{
-      if(!holdTarget||!document.body.contains(holdTarget))return;
-      if(!(await isOwner()))return;
-      const msg=(cur||[]).find(x=>(x.id||String(x.ts))===id);
-      const u=usernameForMessage(msg);if(!u){alert("Couldn't identify this account. Try opening their profile first.");return}
-      holdFired=true;window._ptd=Date.now();pick(u);
-      if(navigator.vibrate)try{navigator.vibrate(25)}catch(_){}
-    },3000);
-  });
-  ["pointerup","pointercancel","pointerleave","scroll"].forEach(ev=>msgBox.addEventListener(ev,cancelHold,{passive:true}));
-  msgBox.addEventListener("contextmenu",e=>{if(holdFired)e.preventDefault()});
-}
-load();setInterval(paint,800);
+load();
+let _busy=false,_q=false;
+const mo=new MutationObserver(()=>{if(_busy||_q)return;_q=true;queueMicrotask(()=>{_q=false;_busy=true;try{paint()}catch(e){}mo.takeRecords();_busy=false})});
+mo.observe(document.body,{childList:true,subtree:true,characterData:true});
+setInterval(paint,3000);paint();
 })();
 </script>
 <script id="cly-social">
@@ -5142,5 +5106,470 @@ function openSheet(){
 
 setInterval(()=>{if(!$("cvbtn"))paintRow()},1500);
 setTimeout(load,2500);setInterval(load,60000);
+})();
+</script>
+
+<style id="cly-tools-css">
+#qrb{background:none;border:0;cursor:pointer;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;padding:0;color:var(--sub)}
+#qrb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.clysheet{position:fixed;inset:0;z-index:2147483100;background:#000a;display:flex;align-items:flex-end;justify-content:center}
+.clysheet>div{width:100%;max-width:500px;max-height:82vh;display:flex;flex-direction:column;background:var(--panel);color:var(--text);border-radius:18px 18px 0 0;padding:16px 0 calc(12px + env(safe-area-inset-bottom,0px))}
+.clysheet h3{margin:0;padding:0 16px 10px;font-size:18px;display:flex;align-items:center;gap:8px}
+.clysheet h3 span{flex:1}.clysheet h3 button{background:none;border:0;color:var(--accent,#3b6fe0);font:inherit;cursor:pointer}
+.clysheet .body{overflow:auto;flex:1}
+.clysheet .cbtn{margin:6px 16px 0;padding:12px;border:1px solid var(--line);border-radius:14px;background:none;color:var(--text);font:inherit;cursor:pointer}
+.qrow{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);cursor:pointer}
+.qrow span{flex:1}.qrow button{background:none;border:0;color:#fe2c55;font-size:18px;cursor:pointer}
+.qadd{display:flex;gap:8px;padding:10px 16px}.qadd input{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:12px;padding:10px 12px;font:inherit;outline:0}
+.qadd button{border:0;border-radius:12px;padding:0 16px;background:var(--accent,#3b6fe0);color:#fff;font:inherit;cursor:pointer}
+.brow2{display:flex;align-items:center;gap:12px;padding:10px 16px}.brow2 .i{flex:1;min-width:0}.brow2 .i b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.brow2 small{color:var(--sub)}
+.brow2 button{border:1px solid var(--line);background:none;color:var(--text);border-radius:12px;padding:8px 12px;font:inherit;cursor:pointer}
+.swrow{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--line)}.swrow div{flex:1}.swrow small{display:block;color:var(--sub)}
+.clylp{display:flex;gap:10px;margin-top:6px;border-radius:12px;overflow:hidden;background:#00000022;border:1px solid #ffffff18;text-decoration:none;color:inherit;max-width:280px}
+.clylp img.pi{width:72px;height:72px;object-fit:cover;flex:none}
+.clylp .pt{padding:8px 10px 8px 0;min-width:0}.clylp .pt:first-child{padding-left:10px}
+.clylp b{display:block;font-size:13px;line-height:1.25;max-height:2.5em;overflow:hidden}
+.clylp small{display:block;font-size:11px;opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.clyspamn{font-size:12px;opacity:.7;text-align:center;padding:6px;cursor:pointer}
+</style>
+
+<script id="cly-tools">
+(function(){
+const $=id=>document.getElementById(id);
+const me=()=>{try{return uname()}catch(e){return""}};
+const LSg=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v}catch(e){return d}},LSs=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const note=t=>{const n=$("note");if(!n)return;n.hidden=false;n.textContent=t;clearTimeout(window._clyT);window._clyT=setTimeout(()=>n.hidden=true,2800)};
+const opt=k=>LSg("cly_"+k+"_"+me(),"1")==="1";
+function sheet(title,rightBtn){
+  const o=document.createElement("div");o.className="clysheet";
+  const b=document.createElement("div");b.innerHTML='<h3><span>'+title+'</span>'+(rightBtn||"")+'</h3><div class="body"></div><button type="button" class="cbtn" data-x>Close</button>';
+  o.appendChild(b);document.body.appendChild(o);
+  o.addEventListener("click",e=>{if(e.target===o||e.target.closest("[data-x]"))o.remove()});
+  return{o,body:b.querySelector(".body"),box:b};
+}
+
+/* ================= Quick replies ================= */
+const DEF=["On my way 🚗","Call you later","Okay 👍","Thanks!","I'm busy right now","Can we talk later?"];
+const qrGet=()=>{try{const c=usersCache[me()];if(c&&Array.isArray(c.qr))return c.qr;const l=JSON.parse(LSg("cly_qr_"+me(),"null"));if(Array.isArray(l))return l}catch(e){}return DEF.slice()};
+const qrSave=a=>{LSs("cly_qr_"+me(),JSON.stringify(a));try{upUser({qr:a})}catch(e){}};
+function openQR(){
+  let edit=false;
+  const sh=sheet("Quick replies",'<button type="button" id="qre">Edit</button>');
+  const draw=()=>{
+    const L=qrGet();
+    sh.body.innerHTML=(L.length?L.map((t,i)=>'<div class="qrow" data-i="'+i+'"><span>'+esc(t)+'</span>'+(edit?'<button type="button" data-d="'+i+'" aria-label="Delete">✕</button>':'')+'</div>').join(""):'<div style="padding:28px 16px;text-align:center;color:var(--sub)">No quick replies yet</div>')
+      +(edit?'<div class="qadd"><input id="qrn" maxlength="120" placeholder="New quick reply"><button type="button" id="qra">Add</button></div>':'');
+    sh.box.querySelector("#qre").textContent=edit?"Done":"Edit";
+    if(edit){const add=()=>{const v=$("qrn").value.trim();if(!v)return;const a=qrGet();if(a.length>=30){note("Maximum 30 quick replies");return}qrSave([...a,v]);draw()};$("qra").onclick=add;$("qrn").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();add()}}}
+  };
+  sh.box.querySelector("#qre").onclick=()=>{edit=!edit;draw()};
+  sh.body.onclick=e=>{
+    const d=e.target.closest("[data-d]");if(d){const a=qrGet();a.splice(+d.dataset.d,1);qrSave(a);draw();return}
+    if(edit)return;
+    const r=e.target.closest(".qrow");if(!r)return;const t=qrGet()[+r.dataset.i];if(t==null)return;
+    sh.o.remove();const inp=$("in");if(!inp)return;inp.value=t;inp.focus();
+    if(typeof room!=="undefined"&&room){try{$("f").requestSubmit()}catch(e){$("send").click()}}
+  };
+  draw();
+}
+function addQRBtn(){
+  if($("qrb"))return;const mic=$("mic");if(!mic)return;
+  const b=document.createElement("button");b.type="button";b.id="qrb";b.setAttribute("aria-label","Quick replies");
+  b.innerHTML='<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>';
+  b.onclick=openQR;mic.before(b);
+}
+
+/* ================= Link preview ================= */
+const URLRE=/https?:\/\/[^\s<>"']+/i;
+let LP={};try{LP=JSON.parse(LSg("cly_lp","{}"))||{}}catch(e){}
+const lpSave=()=>{try{const k=Object.keys(LP);if(k.length>80)k.slice(0,k.length-80).forEach(x=>delete LP[x]);LSs("cly_lp",JSON.stringify(LP))}catch(e){}};
+const pend={};
+const hostOf=u=>{try{return new URL(u).hostname.replace(/^www\./,"")}catch(e){return u}};
+async function fetchLP(u){
+  if(LP[u]||pend[u])return;pend[u]=1;
+  try{
+    const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),7000);
+    const r=await fetch("https://api.microlink.io/?url="+encodeURIComponent(u),{signal:ctl.signal});clearTimeout(t);
+    const j=await r.json();const d=(j&&j.data)||{};
+    LP[u]={t:d.title||"",d:d.description||"",i:(d.image&&d.image.url)||(d.logo&&d.logo.url)||"",h:d.publisher||hostOf(u)};
+  }catch(e){LP[u]={t:"",d:"",i:"",h:hostOf(u),f:1}}
+  delete pend[u];lpSave();paintLP();
+}
+function paintLP(){
+  const box=$("msgs");if(!box)return;
+  const on=opt("lp");
+  box.querySelectorAll(".m[data-id]").forEach(el=>{
+    let card=el.querySelector(":scope>.clylp");
+    if(!on){if(card)card.remove();return}
+    if(card)return;
+    let m=null;try{const id=el.dataset.id;m=rawCur.find(x=>String(x.id||x.ts)===String(id))}catch(e){}
+    const mt=m&&typeof m.text==="string"&&m.text.match(URLRE);if(!mt)return;
+    let url=mt[0].replace(/[.,;:!?)]+$/,"");
+    if(!/^https?:\/\/[^/]*\./.test(url))return;
+    const d=LP[url];if(!d){fetchLP(url);return}
+    card=document.createElement("a");card.className="clylp";card.href=url;card.target="_blank";card.rel="noopener noreferrer";
+    card.innerHTML=(d.i?'<img class="pi" loading="lazy" referrerpolicy="no-referrer" alt="" src="'+esc(d.i)+'" onerror="this.remove()">':'')
+      +'<div class="pt"><b>'+esc(d.t||d.h||hostOf(url))+'</b>'+(d.d?'<small>'+esc(d.d)+'</small>':'')+'<small>'+esc(d.h||hostOf(url))+'</small></div>';
+    const t=el.querySelector(":scope>.t");t?t.before(card):el.appendChild(card);
+  });
+}
+
+/* ================= Spam filter ================= */
+const sent=[];  // {ts,text,link}
+document.addEventListener("submit",e=>{
+  if(!e.target||e.target.id!=="f"||!opt("spam"))return;
+  const inp=$("in"),text=(inp&&inp.value||"").trim();if(!text)return;
+  const now=Date.now(),low=text.toLowerCase(),link=URLRE.test(text);
+  while(sent.length&&now-sent[0].ts>60000)sent.shift();
+  const until=+LSg("cly_spam_until","0");
+  let why="";
+  if(now<until)why="You're sending too fast. Wait "+Math.ceil((until-now)/1000)+"s.";
+  else if(sent.filter(x=>now-x.ts<10000).length>=6){LSs("cly_spam_until",String(now+20000));why="Too many messages. Please wait 20 seconds."}
+  else if(sent.filter(x=>x.text===low).length>=3)why="You already sent this message 3 times. Please don't repeat it.";
+  else if(link&&sent.filter(x=>x.link&&now-x.ts<30000).length>=3)why="Too many links in a short time. Please slow down.";
+  if(why){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();note(why);return}
+  sent.push({ts:now,text:low,link});
+},true);
+
+/* hide repeated spam from others (same text 4+ times) */
+function paintSpam(){
+  const box=$("msgs");if(!box)return;
+  box.querySelectorAll(".clyspamn").forEach(n=>{if(!opt("spam"))n.remove()});
+  if(!opt("spam")){box.querySelectorAll(".m[data-clyspam]").forEach(e=>{e.style.display="";e.removeAttribute("data-clyspam")});return}
+  let arr=[];try{arr=rawCur}catch(e){return}
+  const g={};arr.forEach(m=>{if(!m||!m.text||String(m.uid||"")===me())return;const k=m.uid+"|"+String(m.text).trim().toLowerCase();(g[k]=g[k]||[]).push(String(m.id||m.ts))});
+  const hide=new Set(),cnt={};
+  Object.keys(g).forEach(k=>{if(g[k].length>=4)g[k].slice(2).forEach(id=>hide.add(id)),cnt[g[k][1]]=g[k].length-2});
+  box.querySelectorAll(".m[data-id]").forEach(el=>{
+    const id=el.dataset.id;
+    if(hide.has(id)&&!el.dataset.clyshow){el.style.display="none";el.dataset.clyspam="1"}
+    if(cnt[id]&&!el.nextElementSibling?.classList?.contains("clyspamn")){
+      const n=document.createElement("div");n.className="clyspamn";n.textContent=cnt[id]+" repeated messages hidden · tap to show";
+      n.onclick=()=>{let x=n.previousElementSibling;n.remove();box.querySelectorAll('.m[data-clyspam]').forEach(e=>{if(hide.has(e.dataset.id)){e.style.display="";e.dataset.clyshow="1"}})};
+      el.after(n);
+    }
+  });
+}
+
+/* ================= Blocked users manager ================= */
+const blocked=()=>{try{return myBlocked()}catch(e){return[]}};
+function openBlocks(){
+  const sh=sheet("Blocked & safety");
+  const draw=()=>{
+    const L=blocked();
+    sh.body.innerHTML='<div class="qadd"><input id="bln" placeholder="Block a username" autocapitalize="off" autocomplete="off"><button type="button" id="bla">Block</button></div>'
+     +(L.length?L.map(u=>{const nm=(usersCache[u]&&usersCache[u].name)||u;return '<div class="brow2">'+avatar(u,nm,44)+'<div class="i"><b>'+esc(nm)+'</b><small>@'+esc(u)+'</small></div><button type="button" data-u="'+esc(u)+'">Unblock</button></div>'}).join("")
+       :'<div style="padding:24px 16px;text-align:center;color:var(--sub)">You haven\'t blocked anyone</div>')
+     +'<div class="swrow"><div><b>Spam filter</b><small>Limits fast or repeated messages, hides repeated spam from others</small></div><input type="checkbox" id="swsp"'+(opt("spam")?" checked":"")+'></div>'
+     +'<div class="swrow"><div><b>Link previews</b><small>Loads title and image for links (sends the link to a preview service)</small></div><input type="checkbox" id="swlp"'+(opt("lp")?" checked":"")+'></div>';
+    $("swsp").onchange=e=>LSs("cly_spam_"+me(),e.target.checked?"1":"0");
+    $("swlp").onchange=e=>{LSs("cly_lp_"+me(),e.target.checked?"1":"0");paintLP()};
+    const add=async()=>{
+      const v=$("bln").value.trim().toLowerCase().replace(/^@/,"").replace(/[\s\/]/g,"");
+      if(!v)return;if(v===me()){note("You can't block yourself");return}
+      if(!usersCache[v]){note("User not found");return}
+      if(blocked().includes(v)){note("Already blocked");return}
+      await upUser({blocked:[...blocked(),v]});note("Blocked @"+v);draw();
+    };
+    $("bla").onclick=add;$("bln").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();add()}};
+  };
+  sh.body.onclick=async e=>{const b=e.target.closest("button[data-u]");if(!b)return;await upUser({blocked:blocked().filter(x=>x!==b.dataset.u)});note("Unblocked @"+b.dataset.u);draw()};
+  draw();
+}
+function addBlockRow(){
+  if($("clyblk"))return;const pv=$("pfver");if(!pv)return;
+  const b=document.createElement("button");b.type="button";b.id="clyblk";
+  b.style.cssText="display:flex;align-items:center;gap:12px;width:calc(100% - 32px);margin:10px 16px;padding:14px;border:1px solid var(--line);border-radius:14px;background:none;color:var(--text);font:inherit;cursor:pointer;text-align:left";
+  b.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><span style="flex:1">Blocked users &amp; spam filter</span><em id="clybn" style="font-style:normal;color:var(--sub)"></em>';
+  pv.before(b);b.onclick=openBlocks;
+}
+function badgeBlk(){const e=$("clybn");if(e){const n=blocked().length;e.textContent=n?String(n):""}}
+
+/* ---- wiring ---- */
+let q=false;
+const run=()=>{try{addQRBtn();addBlockRow();badgeBlk();paintLP();paintSpam()}catch(e){}};
+const mo=new MutationObserver(()=>{if(q)return;q=true;queueMicrotask(()=>{q=false;run();mo.takeRecords()})});
+mo.observe(document.body,{childList:true,subtree:true});
+setInterval(run,2000);run();
+})();
+</script>
+
+<style id="cly-console-css">
+#clyC{position:fixed;inset:0;z-index:2147483000;background:var(--bg);color:var(--text);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+#clyC[hidden]{display:none}
+#clyC .ch{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+#clyC .ch button.bk{width:38px;height:38px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--text);cursor:pointer;display:grid;place-items:center}
+#clyC .ch .tt{flex:1;min-width:0}#clyC .ch .tt b{display:block;font-size:18px;letter-spacing:-.02em}#clyC .ch .tt small{color:var(--sub);font-size:12px}
+#clyC .rc{font-size:11px;font-weight:800;color:#fff;border-radius:999px;padding:4px 10px}
+#clyC .tabs{display:flex;gap:6px;padding:10px 16px;overflow-x:auto;border-bottom:1px solid var(--line);scrollbar-width:none}
+#clyC .tabs::-webkit-scrollbar{display:none}
+#clyC .tabs button{flex:none;border:1px solid var(--line);background:none;color:var(--sub);border-radius:999px;padding:8px 16px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+#clyC .tabs button.on{background:var(--accent,#3b6fe0);border-color:transparent;color:#fff}
+#clyC .cb{flex:1;overflow:auto;padding:16px 16px calc(24px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch}
+#clyC .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#clyC .stat{border:1px solid var(--line);background:var(--panel);border-radius:18px;padding:16px}
+#clyC .stat b{display:block;font-size:28px;letter-spacing:-.03em}#clyC .stat span{font-size:12px;color:var(--sub)}
+#clyC h4{margin:22px 2px 10px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--sub)}
+#clyC .card{border:1px solid var(--line);background:var(--panel);border-radius:18px;overflow:hidden}
+#clyC .row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}
+#clyC .row:last-child{border-bottom:0}#clyC .row.tap{cursor:pointer}
+#clyC .row .i{flex:1;min-width:0}#clyC .row .i b{display:flex;align-items:center;gap:6px;overflow:hidden;white-space:nowrap}
+#clyC .row .i small{display:block;color:var(--sub);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#clyC .tag{font-size:10px;font-weight:800;color:#fff;border-radius:999px;padding:2px 8px;flex:none}
+#clyC .chips{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}
+#clyC .chips button{border:1px solid var(--line);background:none;color:var(--sub);border-radius:999px;padding:6px 12px;font:inherit;font-size:12px;cursor:pointer}
+#clyC .chips button.on{color:var(--text);border-color:var(--accent,#3b6fe0);background:#3b6fe022}
+#clyC input[type=text],#clyC input[type=search],#clyC textarea,#clyC select{width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:14px;padding:13px 14px;font:inherit;outline:0}
+#clyC textarea{min-height:90px;resize:vertical}
+#clyC .btn{border:1px solid var(--line);background:none;color:var(--text);border-radius:12px;padding:10px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+#clyC .btn.p{background:var(--accent,#3b6fe0);border-color:transparent;color:#fff}#clyC .btn.d{color:#fe4d6a;border-color:#fe4d6a55}
+#clyC .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#clyC .empty{padding:28px 16px;text-align:center;color:var(--sub);font-size:14px}
+#clyC .rep{padding:14px;border-bottom:1px solid var(--line)}#clyC .rep:last-child{border-bottom:0}
+#clyC .rep p{margin:6px 0 0;font-size:13px;line-height:1.45}
+#clyU{position:fixed;inset:0;z-index:2147483200;background:#000b;display:flex;align-items:flex-end;justify-content:center}
+#clyU>div{width:100%;max-width:520px;max-height:88vh;overflow:auto;background:var(--panel);color:var(--text);border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+#clyU .hd{display:flex;align-items:center;gap:12px;margin-bottom:14px}#clyU .hd b{font-size:18px;display:flex;align-items:center;gap:6px}#clyU .hd small{color:var(--sub)}
+#clyU .info{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}
+#clyU .info div{border:1px solid var(--line);border-radius:12px;padding:10px}#clyU .info small{display:block;color:var(--sub);font-size:11px}#clyU .info b{font-size:13px}
+#clyU h5{margin:16px 0 8px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--sub)}
+#clyU .roles{display:flex;gap:6px;flex-wrap:wrap}
+#clyU .roles button{border:1px solid var(--line);background:none;color:var(--text);border-radius:999px;padding:8px 12px;font:inherit;font-size:12px;cursor:pointer}
+#clyU .roles button.on{color:#fff;border-color:transparent}
+#clyU select,#clyU input[type=text]{width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:12px;padding:11px 12px;font:inherit;margin-bottom:8px}
+#clyU .btn{border:1px solid var(--line);background:none;color:var(--text);border-radius:12px;padding:11px 14px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;margin:0 6px 6px 0}
+#clyU .btn.d{color:#fe4d6a;border-color:#fe4d6a55}#clyU .btn.p{background:var(--accent,#3b6fe0);border-color:transparent;color:#fff}
+#clyAnn{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:10px;right:10px;z-index:2147482900;max-width:520px;margin:0 auto;background:linear-gradient(135deg,#3b6fe0,#6a5cff);color:#fff;border-radius:16px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start;box-shadow:0 12px 30px #0006}
+#clyAnn div{flex:1;font-size:14px;line-height:1.4}#clyAnn small{display:block;opacity:.8;font-size:11px;margin-bottom:2px;letter-spacing:.05em;text-transform:uppercase}
+#clyAnn button{background:#ffffff26;border:0;color:#fff;border-radius:10px;padding:4px 10px;font-size:16px;cursor:pointer}
+</style>
+
+<script id="cly-console">
+(function(){
+const $=id=>document.getElementById(id);
+const E=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const me=()=>{try{return uname()}catch(e){return""}};
+const ROLES=()=>window.clyRoles||{member:["⭐ Member","#16a34a"]};
+const roleOf=u=>(window.clyRoleOf?window.clyRoleOf(u):"member");
+const isV=u=>window.clyIsVerified&&window.clyIsVerified(u);
+const TICK='<svg viewBox="0 0 24 24" width="15" height="15" style="flex:none"><circle cx="12" cy="12" r="11" fill="#1d9bf0"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const susp=d=>{const u=Number(d&&d.suspendedUntil)||0;return !!((d&&d.suspended===true&&(!u||u>Date.now()))||u>Date.now())};
+const ago=ts=>{if(!ts)return"—";const s=Math.max(1,(Date.now()-ts)/1000|0);if(s<60)return"just now";const m=s/60|0;if(m<60)return m+"m ago";const h=m/60|0;if(h<24)return h+"h ago";const d=h/24|0;return d<30?d+"d ago":new Date(ts).toLocaleDateString()};
+const chip=k=>{const r=ROLES()[k]||ROLES().member;return '<span class="tag" style="background:'+r[1]+'">'+E(r[0])+'</span>'};
+const note=t=>{const n=$("note");if(!n)return;n.hidden=false;n.textContent=t;clearTimeout(window._clyT);window._clyT=setTimeout(()=>n.hidden=true,2800)};
+
+/* ---------- access ---------- */
+let level="none"; // owner | admin | staff | developer | none
+async function calcLevel(){
+  try{if(await isOwner()){level="owner";return}}catch(e){}
+  const r=roleOf(me());level=(r==="admin"||r==="staff"||r==="developer")?r:(r==="owner"?"admin":"none");
+}
+const TABS_BY={owner:["Overview","Users","Reports","Announce","Dev"],admin:["Overview","Users","Reports","Announce"],staff:["Reports"],developer:["Dev"]};
+const PERKS={
+  owner:"Full control: roles, verification, suspend, delete, passwords, reports, announcements, diagnostics.",
+  admin:"Manage roles (member, staff, developer), verification, reports and announcements.",
+  staff:"Review and resolve user reports.",
+  developer:"Diagnostics, connection checks and cache tools."};
+
+/* ---------- owner code ---------- */
+async function ownerCode(){
+  if(window._oc)return window._oc;
+  const c=(prompt("Owner passcode")||"").trim();if(!c)return null;
+  try{if(await sha256(c)!==OWNER_HASH){alert("Wrong owner passcode");return null}}catch(e){return null}
+  window._oc=c;return c;
+}
+
+/* ---------- shell ---------- */
+let root=null,tab="",st={q:"",f:"all"};
+function build(){
+  if(root)return;root=document.createElement("div");root.id="clyC";root.hidden=true;
+  root.innerHTML='<div class="ch"><button type="button" class="bk" id="clyCx" aria-label="Back"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M20 11H7.8l5.6-5.6L12 4l-8 8 8 8 1.4-1.4L7.8 13H20z"/></svg></button><div class="tt"><b id="clyCt"></b><small id="clyCs"></small></div><span class="rc" id="clyCr"></span></div><div class="tabs" id="clyCtabs"></div><div class="cb" id="clyCb"></div>';
+  document.body.appendChild(root);
+  $("clyCx").onclick=()=>{root.hidden=true};
+}
+async function openConsole(){
+  await calcLevel();if(level==="none"){note("No access");return}
+  if(level==="owner"&&roleOf(me())!=="owner"){try{await window.clySetRole(me(),"owner")}catch(e){}}
+  build();
+  const t=TABS_BY[level];tab=t[0];
+  $("clyCt").textContent=level==="owner"?"Owner console":"Staff panel";
+  $("clyCs").textContent=PERKS[level];
+  const rk=level==="owner"?"owner":level;const rr=ROLES()[rk]||ROLES().member;
+  const rc=$("clyCr");rc.textContent=rr[0];rc.style.background=rr[1];
+  root.hidden=false;paintTabs();draw();
+}
+function paintTabs(){
+  const t=TABS_BY[level];
+  $("clyCtabs").innerHTML=t.map(x=>'<button type="button" data-t="'+x+'" class="'+(x===tab?"on":"")+'">'+x+'</button>').join("");
+  $("clyCtabs").onclick=e=>{const b=e.target.closest("button[data-t]");if(!b)return;tab=b.dataset.t;paintTabs();draw()};
+}
+function draw(){
+  const b=$("clyCb");if(!b)return;
+  ({Overview:dOverview,Users:dUsers,Reports:dReports,Announce:dAnnounce,Dev:dDev})[tab](b);
+}
+
+/* ---------- overview ---------- */
+let msgCount=null,repCache=null;
+async function dOverview(b){
+  const U=Object.keys(usersCache).filter(k=>usersCache[k]);
+  const ver=U.filter(isV).length,staff=U.filter(k=>roleOf(k)!=="member").length,sus=U.filter(k=>susp(usersCache[k])).length;
+  const day=Date.now()-864e5,newU=U.filter(k=>(usersCache[k].createdAt||0)>day).length;
+  const recent=U.slice().sort((a,c)=>(usersCache[c].createdAt||0)-(usersCache[a].createdAt||0)).slice(0,6);
+  b.innerHTML='<div class="grid"><div class="stat"><b>'+U.length+'</b><span>Accounts</span></div><div class="stat"><b>'+newU+'</b><span>New in 24h</span></div>'
+   +'<div class="stat"><b>'+ver+'</b><span>Verified</span></div><div class="stat"><b>'+staff+'</b><span>Team members</span></div>'
+   +'<div class="stat"><b>'+sus+'</b><span>Suspended</span></div><div class="stat"><b id="clyMc">'+(msgCount==null?"…":msgCount)+'</b><span>Messages</span></div></div>'
+   +'<h4>Newest accounts</h4><div class="card">'+recent.map(userRow).join("")+'</div>';
+  bindRows(b);
+  if(msgCount==null){try{const r=await SB.raw.from("docs").select("path",{count:"exact",head:true}).eq("collection","messages");if(!r.error){msgCount=r.count;const e=$("clyMc");if(e)e.textContent=msgCount}}catch(e){}}
+}
+
+/* ---------- users ---------- */
+function userRow(k){
+  const d=usersCache[k]||{},n=d.name||k,r=roleOf(k);
+  return '<div class="row tap" data-u="'+E(k)+'">'+avatar(k,n,44)+'<div class="i"><b>'+E(n)+(isV(k)?TICK:"")+chip(r)+'</b><small>@'+E(k)+(d.createdAt?' · joined '+ago(d.createdAt):"")+(susp(d)?' · ⛔ suspended':'')+'</small></div><span style="color:var(--sub)">›</span></div>';
+}
+function bindRows(b){b.querySelectorAll(".row.tap[data-u]").forEach(r=>r.onclick=()=>openUser(r.dataset.u))}
+function dUsers(b){
+  b.innerHTML='<input type="search" id="clyQ" placeholder="Search name or @username" value="'+E(st.q)+'"><div class="chips" id="clyF">'
+    +[["all","All"],["ver","Verified"],["team","Team"],["sus","Suspended"]].map(x=>'<button type="button" data-f="'+x[0]+'" class="'+(st.f===x[0]?"on":"")+'">'+x[1]+'</button>').join("")+'</div><div id="clyUL" class="card"></div>';
+  const list=()=>{
+    const q=st.q.trim().toLowerCase().replace(/^@/,"");
+    const ks=Object.keys(usersCache).filter(k=>usersCache[k]).filter(k=>!q||k.includes(q)||String(usersCache[k].name||"").toLowerCase().includes(q))
+      .filter(k=>st.f==="all"||(st.f==="ver"&&isV(k))||(st.f==="team"&&roleOf(k)!=="member")||(st.f==="sus"&&susp(usersCache[k])))
+      .sort((a,c)=>(usersCache[c].createdAt||0)-(usersCache[a].createdAt||0)).slice(0,150);
+    $("clyUL").innerHTML=ks.map(userRow).join("")||'<div class="empty">No accounts found</div>';bindRows($("clyUL"));
+  };
+  $("clyQ").oninput=e=>{st.q=e.target.value;list()};
+  $("clyF").onclick=e=>{const x=e.target.closest("button[data-f]");if(!x)return;st.f=x.dataset.f;dUsers(b)};
+  list();
+}
+
+/* ---------- user sheet ---------- */
+function openUser(k){
+  const d=usersCache[k]||{},n=d.name||k,mine=k===me(),old=$("clyU");if(old)old.remove();
+  const o=document.createElement("div");o.id="clyU";const box=document.createElement("div");o.appendChild(box);document.body.appendChild(o);
+  o.onclick=e=>{if(e.target===o)o.remove()};
+  const isOwn=level==="owner";
+  const assignable=isOwn?Object.keys(ROLES()):["member","staff","developer"];
+  const r=roleOf(k),canEdit=!mine&&(isOwn||!["owner","admin"].includes(r));
+  const sus=susp(d),until=Number(d.suspendedUntil)||0;
+  box.innerHTML='<div class="hd">'+avatar(k,n,56)+'<div style="flex:1;min-width:0"><b>'+E(n)+(isV(k)?TICK:"")+'</b><small>@'+E(k)+(mine?' · you':'')+'</small></div><button type="button" class="btn" data-x>Close</button></div>'
+   +'<div class="info"><div><small>Role</small><b>'+E((ROLES()[r]||[r])[0])+'</b></div><div><small>Verified</small><b>'+(isV(k)?"Yes":"No")+'</b></div><div><small>Joined</small><b>'+(d.createdAt?new Date(d.createdAt).toLocaleDateString():"—")+'</b></div>'
+   +'<div><small>Status</small><b>'+(sus?"Suspended"+(until?" until "+new Date(until).toLocaleDateString():" (permanent)"):"Active")+'</b></div></div>'
+   +(canEdit?'<h5>Role</h5><div class="roles">'+assignable.map(x=>'<button type="button" data-r="'+x+'" class="'+(x===r?"on":"")+'" style="'+(x===r?"background:"+ROLES()[x][1]:"")+'">'+E(ROLES()[x][0])+'</button>').join("")+'</div>'
+     +'<h5>Verification</h5><button type="button" class="btn p" data-v>'+(isV(k)?"Remove verified tick":"Give verified tick")+'</button>':'<h5>Role</h5><small style="color:var(--sub)">You can\'t change this account.</small>')
+   +(isOwn&&!mine?'<h5>Moderation</h5>'+(sus?'<button type="button" class="btn p" data-us>Unsuspend</button>'
+      :'<select id="clyUd"><option value="86400000">1 day</option><option value="604800000" selected>7 days</option><option value="2592000000">30 days</option><option value="0">Permanent</option></select><input type="text" id="clyUr" placeholder="Reason (optional)" maxlength="120"><button type="button" class="btn d" data-su>Suspend</button>')
+     +'<button type="button" class="btn" data-pw>Reset password</button><button type="button" class="btn d" data-del>Delete account</button>':'');
+  box.onclick=async e=>{
+    const t=e.target.closest("button");if(!t)return;
+    try{
+      if(t.hasAttribute("data-x")){o.remove();return}
+      if(t.dataset.r){await window.clySetRole(k,t.dataset.r);note("Role updated");o.remove();openUser(k);draw();return}
+      if(t.hasAttribute("data-v")){await window.clySetVerified(k,!isV(k));note(isV(k)?"Verified":"Verification removed");o.remove();openUser(k);draw();return}
+      if(t.hasAttribute("data-su")||t.hasAttribute("data-us")){
+        const code=await ownerCode();if(!code)return;const un=t.hasAttribute("data-us");
+        const ms=un?-1:(+$("clyUd").value?Date.now()+(+$("clyUd").value):0);
+        const r=await SB.raw.rpc("owner_suspend_user",{target:k,until_ms:ms,code,reason:un?"Unsuspended by owner":($("clyUr").value||"")});
+        if(r.error){if(/wrong owner code/i.test(r.error.message))window._oc="";throw new Error(r.error.message)}
+        const snap=await db.doc("users/"+k).get();if(snap.exists)usersCache[k]=snap.data();
+        note(un?"Account unsuspended":"Account suspended");o.remove();draw();return}
+      if(t.hasAttribute("data-pw")){
+        const p=prompt("New password for @"+k+" (min 6 characters)");if(!p)return;if(p.length<6){alert("Password must be at least 6 characters");return}
+        await db.doc("users/"+k).update({pw:await pwh(k,p),session:""});note("Password reset");return}
+      if(t.hasAttribute("data-del")){
+        if(!confirm("Delete @"+k+" permanently? This can't be undone."))return;
+        const code=await ownerCode();if(!code)return;
+        const r=await SB.raw.rpc("owner_delete_user",{target:k,code});
+        if(r.error){if(/wrong owner code/i.test(r.error.message))window._oc="";throw new Error(r.error.message)}
+        delete usersCache[k];note("Account deleted");o.remove();draw();return}
+    }catch(err){alert("Couldn't complete: "+((err&&err.message)||err))}
+  };
+}
+
+/* ---------- reports ---------- */
+async function dReports(b){
+  b.innerHTML='<div class="empty">Loading reports…</div>';
+  let L=[];
+  try{const r=await SB.raw.from("docs").select("path,data").eq("collection","reports").limit(300);if(r.error)throw r.error;L=(r.data||[]).map(x=>({path:x.path,...x.data})).sort((a,c)=>(c.ts||0)-(a.ts||0))}
+  catch(e){b.innerHTML='<div class="empty">Couldn\'t load reports: '+E((e&&e.message)||e)+'</div>';return}
+  repCache=L;
+  const open=L.filter(x=>String(x.status||"Open")==="Open").length;
+  b.innerHTML='<div class="chips"><button class="on" type="button">'+open+' open</button><button type="button">'+(L.length-open)+' resolved</button></div><div class="card">'
+    +(L.map((x,i)=>'<div class="rep"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1">@'+E(x.user)+'</b><span class="tag" style="background:'+(String(x.status||"Open")==="Open"?"#dc2626":"#16a34a")+'">'+E(x.status||"Open")+'</span></div>'
+      +'<small style="color:var(--sub)">by @'+E(x.by)+' · '+ago(x.ts)+'</small><p>'+E(x.reason||"No reason given")+'</p>'
+      +'<div class="btns"><button type="button" class="btn" data-i="'+i+'">'+(String(x.status||"Open")==="Open"?"Mark resolved":"Reopen")+'</button>'+(usersCache[x.user]?'<button type="button" class="btn" data-o="'+E(x.user)+'">Open user</button>':'')+'</div></div>').join("")||'<div class="empty">No reports 🎉</div>')+'</div>';
+  b.onclick=async e=>{
+    const t=e.target.closest("button");if(!t)return;
+    if(t.dataset.o){openUser(t.dataset.o);return}
+    if(t.dataset.i!=null){const x=repCache[+t.dataset.i];const ns=String(x.status||"Open")==="Open"?"Resolved":"Open";
+      try{await db.doc(x.path).update({status:ns});x.status=ns;dReports(b)}catch(err){alert("Couldn't update: "+((err&&err.message)||err))}}
+  };
+}
+
+/* ---------- announcements ---------- */
+async function dAnnounce(b){
+  b.innerHTML='<textarea id="clyAt" maxlength="300" placeholder="Write an announcement for all users…"></textarea><div class="btns"><button type="button" class="btn p" id="clyAp">Post announcement</button></div><h4>Recent</h4><div class="card" id="clyAl"><div class="empty">Loading…</div></div>';
+  const load=async()=>{
+    let L=[];try{const r=await SB.raw.from("docs").select("path,data").eq("collection","announcements").limit(50);L=(r.data||[]).map(x=>({path:x.path,...x.data})).sort((a,c)=>(c.ts||0)-(a.ts||0)).slice(0,15)}catch(e){}
+    $("clyAl").innerHTML=L.map(x=>'<div class="rep"><p style="margin:0">'+E(x.text)+'</p><small style="color:var(--sub)">@'+E(x.by)+' · '+ago(x.ts)+'</small><div class="btns"><button type="button" class="btn d" data-d="'+E(x.path)+'">Delete</button></div></div>').join("")||'<div class="empty">No announcements yet</div>';
+  };
+  $("clyAp").onclick=async()=>{const t=$("clyAt").value.trim();if(!t)return;
+    try{await db.collection("announcements").add({text:t.slice(0,300),ts:Date.now(),by:me()});$("clyAt").value="";note("Announcement posted");load();pollAnn()}catch(e){alert("Couldn't post: "+((e&&e.message)||e))}};
+  $("clyAl").onclick=async e=>{const t=e.target.closest("button[data-d]");if(!t||!confirm("Delete this announcement?"))return;try{await db.doc(t.dataset.d).delete();load()}catch(err){alert("Couldn't delete")}};
+  load();
+}
+/* banner for everyone */
+async function pollAnn(){
+  const u=me();if(!u||!window.SB||!SB.raw)return;
+  try{
+    const r=await SB.raw.from("docs").select("path,data").eq("collection","announcements").limit(50);if(r.error)return;
+    const L=(r.data||[]).map(x=>({path:x.path,...x.data})).filter(x=>x.ts&&Date.now()-x.ts<7*864e5).sort((a,c)=>c.ts-a.ts);
+    const a=L[0],old=$("clyAnn");
+    if(!a){if(old)old.remove();return}
+    if(localStorage.getItem("cly_ann_seen_"+u)===a.path){if(old)old.remove();return}
+    if(old&&old.dataset.p===a.path)return;if(old)old.remove();
+    const d=document.createElement("div");d.id="clyAnn";d.dataset.p=a.path;
+    d.innerHTML='<div><small>📢 Announcement</small>'+E(a.text)+'</div><button type="button" aria-label="Dismiss">✕</button>';
+    d.querySelector("button").onclick=()=>{try{localStorage.setItem("cly_ann_seen_"+u,a.path)}catch(e){}d.remove()};
+    document.body.appendChild(d);
+  }catch(e){}
+}
+
+/* ---------- developer tools ---------- */
+async function dDev(b){
+  b.innerHTML='<div class="grid" id="clyDg"><div class="stat"><b id="clyDl">…</b><span>Server latency</span></div><div class="stat"><b>'+Object.keys(usersCache).length+'</b><span>Users loaded</span></div></div>'
+   +'<h4>Collections</h4><div class="card" id="clyDc"><div class="empty">Counting…</div></div>'
+   +'<h4>Tools</h4><div class="btns"><button type="button" class="btn" id="clyDcp">Copy debug info</button><button type="button" class="btn d" id="clyDcl">Clear local caches</button></div>';
+  const t0=performance.now();
+  try{await SB.raw.from("docs").select("path").limit(1);$("clyDl").textContent=Math.round(performance.now()-t0)+" ms"}catch(e){$("clyDl").textContent="offline"}
+  const cols=["users","rooms","messages","reports","announcements"],out=[];
+  for(const c of cols){try{const r=await SB.raw.from("docs").select("path",{count:"exact",head:true}).eq("collection",c);out.push([c,r.error?"—":r.count])}catch(e){out.push([c,"—"])}}
+  $("clyDc").innerHTML=out.map(x=>'<div class="row"><div class="i"><b>'+E(x[0])+'</b></div><b>'+x[1]+'</b></div>').join("");
+  $("clyDcp").onclick=async()=>{const info=["user: "+me(),"role: "+level,"ua: "+navigator.userAgent,"online: "+navigator.onLine,"url: "+location.href,"time: "+new Date().toISOString(),...out.map(x=>x[0]+": "+x[1])].join("\n");
+    try{await navigator.clipboard.writeText(info);note("Copied")}catch(e){prompt("Copy this:",info)}};
+  $("clyDcl").onclick=()=>{if(!confirm("Clear cached previews, badges and drafts on this device? You will stay logged in."))return;
+    try{Object.keys(localStorage).filter(k=>/^cly_(lp|badge_cache|vlog_|ann_seen_)/.test(k)).forEach(k=>localStorage.removeItem(k))}catch(e){}note("Caches cleared")};
+}
+
+/* ---------- entry points ---------- */
+document.addEventListener("click",async e=>{
+  const t=e.target&&e.target.closest&&e.target.closest("#ownbtn,#clyOwnerOpen");
+  if(!t)return;
+  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+  if(!(await isOwner()))return;
+  const s=$("chatlySettings");if(s)s.hidden=true;
+  openConsole();
+},true);
+function addStaffRow(){
+  if($("clyStaffBtn"))return;const pv=$("pfver");if(!pv)return;
+  const r=roleOf(me());if(!["admin","staff","developer"].includes(r))return;
+  const b=document.createElement("button");b.type="button";b.id="clyStaffBtn";
+  b.style.cssText="display:flex;align-items:center;gap:12px;width:calc(100% - 32px);margin:10px 16px;padding:14px;border:1px solid var(--line);border-radius:14px;background:none;color:var(--text);font:inherit;cursor:pointer;text-align:left";
+  b.innerHTML='<span style="font-size:20px">'+(ROLES()[r]||["⭐"])[0].split(" ")[0]+'</span><span style="flex:1">Staff panel</span><span style="color:var(--sub)">›</span>';
+  pv.before(b);b.onclick=openConsole;
+}
+setInterval(()=>{try{addStaffRow()}catch(e){}},2000);
+setTimeout(pollAnn,3000);setInterval(pollAnn,60000);
 })();
 </script>
