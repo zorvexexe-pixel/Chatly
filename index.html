@@ -4684,6 +4684,251 @@ const cg=$("cig");if(cg){cg.setAttribute("aria-label","Options");cg.innerHTML='<
 #lb{background:linear-gradient(120deg,#142c5e,#3b6fe0,#8fb0ff,#142c5e)!important;background-size:250% 100%!important;box-shadow:0 10px 26px #2c57b855!important}
 #logo img{width:34px;height:34px}
 </style>
+<style id="clyGamesCss">
+#cgBtn{display:none;background:none;border:0;color:inherit;padding:0 6px;cursor:pointer;font-size:20px}
+#cgm{position:fixed;inset:0;z-index:99980;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:14px}
+#cgm[hidden]{display:none}
+#cgm .bx{width:min(360px,100%);max-height:94vh;overflow:auto;background:var(--panel,#16161f);color:var(--text,#fff);border-radius:22px;padding:16px;text-align:center}
+#cgm h3{margin:0 0 10px;font-size:18px}
+#cgm .menu{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#cgm .menu button,#cgm .bar button,#cgm .dp button{border:0;border-radius:14px;padding:14px 8px;font:700 15px system-ui;background:var(--accent,#4f86ff);color:#fff;cursor:pointer}
+#cgm .bar{display:flex;gap:8px;margin-top:10px}#cgm .bar button{flex:1;padding:11px 6px;font-size:14px}
+#cgm .bar .sec{background:#7f7f7f44;color:inherit}
+#cgb{margin:8px auto;touch-action:none;user-select:none}
+#cgs{font-weight:700;margin:6px 0}
+.ttt{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:240px;margin:auto}
+.ttt button{aspect-ratio:1;font:800 38px system-ui;border:0;border-radius:12px;background:#7f7f7f33;color:inherit}
+.mem{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:280px;margin:auto}
+.mem button{aspect-ratio:1;font-size:28px;border:0;border-radius:12px;background:#7f7f7f44;color:inherit}
+.mem button.up{background:#22c55e44}
+.g48{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:280px;margin:auto}
+.g48 div{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:10px;font:800 22px system-ui;background:#7f7f7f33}
+.dp{display:grid;grid-template-columns:repeat(3,52px);gap:6px;justify-content:center;margin-top:8px}
+.dp button{padding:10px 0;font-size:18px}
+</style>
+<script id="clyGames">
+(()=>{
+const $=id=>document.getElementById(id);
+let stop=null,onDir=null,score=0,cur="",icon="";
+const NAMES={ttt:["❌ Tic-Tac-Toe","Wins vs bot"],snake:["🐍 Snake","Score"],g48:["🔢 2048","Score"],mem:["🃏 Memory","Moves"]};
+const best=(g,v,low)=>{const k="cly_gbest_"+g;let b=+localStorage.getItem(k)||0;if(v&&(!b||(low?v<b:v>b))){b=v;try{localStorage.setItem(k,b)}catch(e){}}return b};
+const m=document.createElement("div");m.id="cgm";m.hidden=true;document.body.appendChild(m);
+function close(){if(stop){stop();stop=null}onDir=null;m.hidden=true}
+function menu(){if(stop){stop();stop=null}onDir=null;
+ m.innerHTML='<div class="bx"><h3>🎮 Mini games</h3><div class="menu">'+Object.keys(NAMES).map(k=>'<button data-g="'+k+'">'+NAMES[k][0]+'</button>').join("")+'</div><div class="bar"><button class="sec" id="cgX">Close</button></div></div>';
+ m.onclick=e=>{const b=e.target.closest("button");if(e.target===m||(b&&b.id==="cgX"))return close();if(b&&b.dataset.g)start(b.dataset.g)}}
+function shell(g){cur=g;score=0;
+ m.innerHTML='<div class="bx"><h3>'+NAMES[g][0]+'</h3><div id="cgs"></div><div id="cgb"></div>'+(g==="snake"||g==="g48"?'<div class="dp"><span></span><button data-d="u">▲</button><span></span><button data-d="l">◀</button><button data-d="d">▼</button><button data-d="r">▶</button></div>':'')+'<div class="bar"><button class="sec" id="cgBack">‹ Games</button><button id="cgNew">Restart</button><button id="cgSh">Share in chat</button></div></div>';
+ m.onclick=e=>{const b=e.target.closest("button");if(e.target===m)return close();if(!b)return;if(b.id==="cgBack")return menu();if(b.id==="cgNew")return start(g);if(b.id==="cgSh")return share();if(b.dataset.d&&onDir)onDir(b.dataset.d)};
+ let x0,y0;const bd=$("cgb");
+ bd.ontouchstart=e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY};
+ bd.ontouchend=e=>{if(!onDir)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;if(Math.max(Math.abs(dx),Math.abs(dy))<20)return;onDir(Math.abs(dx)>Math.abs(dy)?(dx>0?"r":"l"):(dy>0?"d":"u"))}}
+function st(t){const s=$("cgs");if(s)s.textContent=t}
+function share(){const i=$("in"),f=$("f");if(!i||!f)return;
+ const t={ttt:"🎮 Tic-Tac-Toe: I have "+score+" win(s) vs the bot. Can you beat me?",snake:"🐍 Snake: I scored "+score+"! Beat my score 😎",g48:"🔢 2048: I scored "+score+"! Beat that 😎",mem:"🃏 Memory: I finished in "+score+" moves! Can you do better?"}[cur];
+ if(!score){st("Play first, then share!");return}
+ i.value=t;close();try{f.requestSubmit()}catch(e){f.dispatchEvent(new Event("submit",{cancelable:true}))}}
+function start(g){shell(g);({ttt,snake,g48,mem})[g]()}
+function ttt(){let b=Array(9).fill(""),over=false,w=+localStorage.getItem("cly_ttt_w")||0;score=w;
+ const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],win=p=>L.some(l=>l.every(i=>b[i]===p));
+ const draw=()=>{$("cgb").innerHTML='<div class="ttt">'+b.map((v,i)=>'<button data-i="'+i+'">'+v+'</button>').join("")+"</div>"};
+ const free=()=>b.map((v,i)=>v?-1:i).filter(i=>i>=0);
+ function bot(){let f=free(),pick=null;for(const p of["O","X"]){for(const i of f){b[i]=p;const ok=win(p);b[i]="";if(ok){pick=i;break}}if(pick!==null)break}
+  if(pick===null)pick=b[4]?f[Math.random()*f.length|0]:4;b[pick]="O"}
+ function end(){if(win("X")){over=true;score=++w;localStorage.setItem("cly_ttt_w",w);st("You won! 🎉 Total wins: "+w)}else if(win("O")){over=true;st("Bot won 🤖 Wins: "+w)}else if(!free().length){over=true;st("Draw 🤝 Wins: "+w)}return over}
+ st("Your turn (❌) · Wins: "+w);draw();
+ $("cgb").onclick=e=>{const i=e.target.dataset&&e.target.dataset.i;if(i===undefined||over||b[i])return;b[i]="X";if(!end()){bot();end()}draw()}}
+function snake(){const N=16,C=20;let s=[[8,8],[7,8],[6,8]],d=[1,0],nd=d,sc=0,f,dead=false;
+ const rf=()=>{do{f=[Math.random()*N|0,Math.random()*N|0]}while(s.some(p=>p[0]===f[0]&&p[1]===f[1]))};rf();
+ $("cgb").innerHTML='<canvas width="320" height="320" style="background:#0002;border-radius:12px"></canvas>';const x=$("cgb").firstChild.getContext("2d");
+ onDir=k=>{const v={l:[-1,0],r:[1,0],u:[0,-1],d:[0,1]}[k];if(!(v[0]===-d[0]&&v[1]===-d[1]))nd=v};
+ const key=e=>{const k={ArrowLeft:"l",ArrowRight:"r",ArrowUp:"u",ArrowDown:"d"}[e.key];if(k){e.preventDefault();onDir&&onDir(k)}};document.addEventListener("keydown",key);
+ const draw=()=>{x.clearRect(0,0,320,320);x.fillStyle="#ef4444";x.fillRect(f[0]*C+2,f[1]*C+2,C-4,C-4);s.forEach((p,i)=>{x.fillStyle=i?"#22c55e":"#16a34a";x.fillRect(p[0]*C+1,p[1]*C+1,C-2,C-2)})};
+ const t=setInterval(()=>{if(dead)return;d=nd;const h=[s[0][0]+d[0],s[0][1]+d[1]];
+  if(h[0]<0||h[1]<0||h[0]>=N||h[1]>=N||s.some(p=>p[0]===h[0]&&p[1]===h[1])){dead=true;score=sc;st("Game over! Score "+sc+" · Best "+best("snake",sc));return}
+  s.unshift(h);if(h[0]===f[0]&&h[1]===f[1]){sc++;score=sc;rf();st("Score "+sc+" · Best "+best("snake"))}else s.pop();draw()},130);
+ st("Swipe or use arrows · Best "+best("snake"));draw();stop=()=>{clearInterval(t);document.removeEventListener("keydown",key)}}
+function g48(){let g=Array(16).fill(0),sc=0;
+ const add=()=>{const e=g.map((v,i)=>v?-1:i).filter(i=>i>=0);if(e.length)g[e[Math.random()*e.length|0]]=Math.random()<.9?2:4};
+ const line=a=>{a=a.filter(Boolean);for(let i=0;i<a.length-1;i++)if(a[i]===a[i+1]){a[i]*=2;sc+=a[i];a.splice(i+1,1)}while(a.length<4)a.push(0);return a};
+ const sim=k=>{const n=g.slice();for(let i=0;i<4;i++){const ix=[0,1,2,3].map(j=>k==="l"?i*4+j:k==="r"?i*4+3-j:k==="u"?j*4+i:(3-j)*4+i);const r=line(ix.map(q=>g[q]));ix.forEach((q,j)=>n[q]=r[j])}return n};
+ const col=v=>v?"hsl("+(40+Math.log2(v)*28)+",75%,"+(v>4?55:80)+"%)":"";
+ const draw=()=>{$("cgb").innerHTML='<div class="g48">'+g.map(v=>'<div style="background:'+col(v)+';color:'+(v>4?"#fff":"#333")+'">'+(v||"")+"</div>").join("")+"</div>";score=sc;
+  const dead=!["l","r","u","d"].some(k=>{const s0=sc,n=sim(k);sc=s0;return n.join()!==g.join()});st("Score "+sc+" · Best "+best("g48",sc)+(dead?" · Game over!":""))};
+ add();add();draw();
+ onDir=k=>{const s0=sc,n=sim(k);if(n.join()===g.join()){sc=s0;return}g=n;add();draw()};
+ const key=e=>{const k={ArrowLeft:"l",ArrowRight:"r",ArrowUp:"u",ArrowDown:"d"}[e.key];if(k){e.preventDefault();onDir&&onDir(k)}};document.addEventListener("keydown",key);stop=()=>document.removeEventListener("keydown",key)}
+function mem(){const E="🐶🐱🦊🐼🐸🐵🦄🐙".split(""),c=[...E,...E].sort(()=>Math.random()-.5);let up=[],done=[],mv=0,lock=false;
+ const draw=()=>{$("cgb").innerHTML='<div class="mem">'+c.map((v,i)=>'<button data-i="'+i+'" class="'+(done.includes(i)?"up":"")+'">'+(done.includes(i)||up.includes(i)?v:"❓")+"</button>").join("")+"</div>"};
+ st("Find all pairs · Best "+(best("mem")||"-")+" moves");draw();
+ $("cgb").onclick=e=>{const i=e.target.dataset&&e.target.dataset.i;if(i===undefined||lock)return;const n=+i;if(up.includes(n)||done.includes(n))return;up.push(n);draw();
+  if(up.length===2){mv++;lock=true;if(c[up[0]]===c[up[1]]){done.push(...up);up=[];lock=false;draw();if(done.length===16){score=mv;st("Done in "+mv+" moves! 🎉 Best "+best("mem",mv,1))}}else setTimeout(()=>{up=[];lock=false;draw()},700)}}}
+const b=document.createElement("button");b.id="cgBtn";b.type="button";b.setAttribute("aria-label","Mini games");b.textContent="🎮";
+const h=document.querySelector("header"),cl=$("calls");if(h)h.insertBefore(b,cl&&cl.parentNode===h?cl:null);
+b.onclick=()=>{menu();m.hidden=false};
+setInterval(()=>{const on=typeof room!=="undefined"&&room;b.style.display=on?"flex":"none";if(!on&&!m.hidden)close()},400);
+})();
+</script>
+<style id="clyToolsCss">
+#ctBtn{display:none;background:none;border:0;color:inherit;padding:0 6px;cursor:pointer;font-size:20px}
+#ctm{position:fixed;inset:0;z-index:99981;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center;padding:14px}
+#ctm[hidden]{display:none}
+#ctm .bx{width:min(360px,100%);max-height:94vh;overflow:auto;background:var(--panel,#16161f);color:var(--text,#fff);border-radius:22px;padding:16px;text-align:center}
+#ctm h3{margin:0 0 10px;font-size:18px}
+#ctm .menu{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#ctm button{border:0;border-radius:14px;padding:12px 8px;font:700 15px system-ui;background:var(--accent,#4f86ff);color:#fff;cursor:pointer}
+#ctm button.sec{background:#7f7f7f44;color:inherit}
+#ctm .bar{display:flex;gap:8px;margin-top:10px}#ctm .bar button{flex:1;padding:10px 6px;font-size:14px}
+#ctm input,#ctm select,#ctm textarea{width:100%;box-sizing:border-box;padding:11px;border-radius:12px;border:1px solid #7f7f7f55;background:transparent;color:inherit;font:inherit;margin:4px 0}
+#ctm .row{display:flex;gap:6px}
+#ctm .big{font:800 28px system-ui;margin:10px 0;word-break:break-all;min-height:36px}
+#ctm .calc{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#ctm .calc button{padding:14px 0;font-size:18px;background:#7f7f7f33;color:inherit}
+#ctm .calc button.op{background:var(--accent,#4f86ff);color:#fff}
+</style>
+<script id="clyTools">
+(()=>{
+const $=id=>document.getElementById(id);
+let out="",tm=[];const clr=()=>{tm.forEach(clearInterval);tm=[]};
+const m=document.createElement("div");m.id="ctm";m.hidden=true;document.body.appendChild(m);
+const close=()=>{clr();m.hidden=true};
+const T=[["calc","🧮 Calculator"],["conv","🔄 Converter"],["time","⏱️ Timer"],["dice","🎲 Dice & Coin"],["pick","🎯 Random picker"],["bill","💸 Split bill"],["pass","🔐 Password"]];
+function send(){const i=$("in"),f=$("f");if(!out||!i||!f){return}i.value=out;close();try{f.requestSubmit()}catch(e){f.dispatchEvent(new Event("submit",{cancelable:true}))}}
+function menu(){clr();out="";m.innerHTML='<div class="bx"><h3>🧰 Tools</h3><div class="menu">'+T.map(t=>'<button data-t="'+t[0]+'">'+t[1]+"</button>").join("")+'</div><div class="bar"><button class="sec" data-a="x">Close</button></div></div>'}
+function view(k){clr();out="";const t=T.find(x=>x[0]===k);m.innerHTML='<div class="bx"><h3>'+t[1]+'</h3><div id="ctB"></div><div class="bar"><button class="sec" data-a="back">‹ Tools</button><button data-a="send">Send in chat</button></div></div>';({calc,conv,time,dice,pick,bill,pass})[k]()}
+m.onclick=e=>{const b=e.target.closest("button");if(e.target===m)return close();if(!b)return;
+ if(b.dataset.t)return view(b.dataset.t);if(b.dataset.a==="x")return close();if(b.dataset.a==="back")return menu();if(b.dataset.a==="send")return send()};
+const B=h=>{$("ctB").innerHTML=h};
+function calc(){let e="";B('<div class="big" id="cc">0</div><div class="calc">'+["C","(",")","÷","7","8","9","×","4","5","6","−","1","2","3","+","0",".","%","="].map(k=>'<button class="'+("÷×−+=".includes(k)?"op":"")+'" data-k="'+k+'">'+k+"</button>").join("")+"</div>");
+ const show=()=>{$("cc").textContent=e||"0"};
+ $("ctB").onclick=ev=>{const k=ev.target.dataset&&ev.target.dataset.k;if(!k)return;
+  if(k==="C"){e="";out=""}else if(k==="="){try{const x=e.replace(/×/g,"*").replace(/÷/g,"/").replace(/−/g,"-").replace(/(\d+(?:\.\d+)?)%/g,"($1/100)");if(!/^[0-9+\-*/().\s]+$/.test(x))throw 0;const r=Function('"use strict";return ('+x+")")();if(!isFinite(r))throw 0;const v=+r.toFixed(10);out="🧮 "+e+" = "+v;e=String(v)}catch(_){e="Error";out=""}}
+  else{if(e==="Error")e="";e+=k}show()}}
+function conv(){const U={Length:{m:1,km:1e3,cm:.01,mi:1609.344,ft:.3048,in:.0254},Weight:{kg:1,g:.001,lb:.45359237,oz:.028349523},Temperature:{C:1,F:1,K:1}};
+ B('<select id="cvT">'+Object.keys(U).map(k=>"<option>"+k+"</option>").join("")+'</select><input id="cvV" type="number" inputmode="decimal" value="1"><div class="row"><select id="cvA"></select><select id="cvB"></select></div><div class="big" id="cvR"></div>');
+ const fill=()=>{const u=Object.keys(U[$("cvT").value]);$("cvA").innerHTML=$("cvB").innerHTML=u.map(x=>"<option>"+x+"</option>").join("");$("cvB").selectedIndex=1;go()};
+ const go=()=>{const t=$("cvT").value,v=parseFloat($("cvV").value),a=$("cvA").value,b=$("cvB").value;if(isNaN(v)){$("cvR").textContent="";out="";return}
+  let r;if(t==="Temperature"){const c=a==="C"?v:a==="F"?(v-32)*5/9:v-273.15;r=b==="C"?c:b==="F"?c*9/5+32:c+273.15}else r=v*U[t][a]/U[t][b];
+  r=+r.toPrecision(8);$("cvR").textContent=v+" "+a+" = "+r+" "+b;out="🔄 "+v+" "+a+" = "+r+" "+b};
+ $("cvT").onchange=fill;["cvV","cvA","cvB"].forEach(i=>$(i).oninput=go);fill()}
+function time(){let t0=0,el=0,run=false;
+ B('<div class="big" id="sw">0:00.0</div><div class="row"><button data-s="go" id="swG">Start</button><button class="sec" data-s="rs">Reset</button></div><hr style="opacity:.2;margin:14px 0"><div class="row"><input id="cdM" type="number" min="1" value="5" inputmode="numeric"><button data-s="cd" style="flex:none;padding:0 14px">Countdown (min)</button></div><div class="big" id="cdR"></div>');
+ const f=ms=>{const s=ms/1000;return Math.floor(s/60)+":"+(s%60).toFixed(1).padStart(4,"0")};
+ tm.push(setInterval(()=>{if(run){el=Date.now()-t0;$("sw").textContent=f(el)}},50));
+ $("ctB").onclick=e=>{const s=e.target.dataset&&e.target.dataset.s;if(!s)return;
+  if(s==="go"){if(run){run=false;$("swG").textContent="Start";out="⏱️ Stopwatch: "+f(el)}else{t0=Date.now()-el;run=true;$("swG").textContent="Stop"}}
+  else if(s==="rs"){run=false;el=0;$("sw").textContent="0:00.0";$("swG").textContent="Start"}
+  else if(s==="cd"){const mn=Math.max(1,+$("cdM").value||1),end=Date.now()+mn*6e4;out="⏳ I set a "+mn+" minute timer";
+   tm.push(setInterval(()=>{const l=end-Date.now();if(l<=0){$("cdR").textContent="Time's up! ⏰";try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(_){}clr()}else $("cdR").textContent=f(l).replace(/\.\d$/,"")}),250))}}}
+function dice(){B('<div class="big" id="dR">🎲</div><div class="menu"><button data-d="6">Dice (1-6)</button><button data-d="20">D20</button><button data-d="coin">Coin flip</button><button data-d="100">1 - 100</button></div>');
+ $("ctB").onclick=e=>{const d=e.target.dataset&&e.target.dataset.d;if(!d)return;let r;if(d==="coin"){r=Math.random()<.5?"Heads":"Tails";out="🪙 Coin flip: "+r}else{r=1+Math.floor(Math.random()*+d);out="🎲 I rolled "+r+" (1-"+d+")"}$("dR").textContent=r}}
+function pick(){B('<textarea id="pkT" rows="4" placeholder="Options (comma or new line)\nPizza, Burger, Biryani"></textarea><button data-p="1" style="width:100%">Pick one!</button><div class="big" id="pkR"></div>');
+ $("ctB").onclick=e=>{if(!e.target.dataset||!e.target.dataset.p)return;const o=$("pkT").value.split(/[\n,]+/).map(x=>x.trim()).filter(Boolean);if(o.length<2){$("pkR").textContent="Add 2+ options";return}const r=o[Math.random()*o.length|0];$("pkR").textContent="🎯 "+r;out="🎯 Random pick from ("+o.join(", ")+"): "+r}}
+function bill(){B('<input id="blA" type="number" inputmode="decimal" placeholder="Bill amount"><div class="row"><input id="blP" type="number" min="1" value="2" inputmode="numeric" placeholder="People"><input id="blT" type="number" min="0" value="0" inputmode="decimal" placeholder="Tip %"></div><div class="big" id="blR"></div>');
+ const go=()=>{const a=parseFloat($("blA").value),p=Math.max(1,parseInt($("blP").value)||1),t=parseFloat($("blT").value)||0;if(!(a>0)){$("blR").textContent="";out="";return}const tot=a*(1+t/100),e=tot/p;$("blR").textContent="Each pays "+e.toFixed(2);out="💸 Bill "+a+" + "+t+"% tip = "+tot.toFixed(2)+" · "+p+" people → "+e.toFixed(2)+" each"};
+ ["blA","blP","blT"].forEach(i=>$(i).oninput=go)}
+function pass(){B('<input id="psL" type="number" min="6" max="64" value="14" inputmode="numeric"><div class="big" id="psR" style="font-size:20px"></div><button data-g="1" style="width:100%">Generate</button><button class="sec" data-c="1" style="width:100%;margin-top:8px">Copy</button><p style="font-size:12px;opacity:.7;margin:8px 0 0">Tip: copy it, don\'t send passwords in chat.</p>');
+ const gen=()=>{const n=Math.min(64,Math.max(6,+$("psL").value||14)),c="abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%&*",a=crypto.getRandomValues(new Uint32Array(n));$("psR").textContent=[...a].map(x=>c[x%c.length]).join("")};gen();
+ $("ctB").onclick=e=>{const d=e.target.dataset||{};if(d.g)gen();if(d.c){try{navigator.clipboard.writeText($("psR").textContent)}catch(_){}e.target.textContent="Copied ✓"}}}
+const b=document.createElement("button");b.id="ctBtn";b.type="button";b.setAttribute("aria-label","Tools");b.textContent="🧰";
+const h=document.querySelector("header"),g=$("cgBtn");if(h)h.insertBefore(b,g&&g.parentNode===h?g:null);
+b.onclick=()=>{menu();m.hidden=false};
+setInterval(()=>{const on=typeof room!=="undefined"&&room;b.style.display=on?"flex":"none";if(!on&&!m.hidden)close()},400);
+})();
+</script>
+<script id="chatly-fix-tools">
+(function(){
+const g=id=>document.getElementById(id);
+const LSg=k=>{try{return localStorage.getItem(k)}catch(e){return null}},LSs=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const U=()=>{try{return uname()}catch(e){return "me"}};
+const mid=m=>m.id||String(m.ts);
+const css=document.createElement("style");css.textContent=`
+#sheet>#s-dme{grid-column:1/-1;color:#e53935!important}
+#tlb{background:none;border:0;width:36px;height:40px;display:grid;place-items:center;padding:0;cursor:pointer;flex:none}
+#tlb svg{width:24px;height:24px;fill:var(--sub)}
+#tlw{position:fixed;inset:0;z-index:95;background:#0006;display:flex;align-items:flex-end;justify-content:center}
+#tlw[hidden]{display:none}
+#tlp{width:100%;max-width:640px;background:var(--panel);color:var(--text);border-radius:16px 16px 0 0;padding:12px 14px calc(14px + env(safe-area-inset-bottom,0px));max-height:88vh;overflow:auto}
+#tlh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+#tlh b{font-size:17px;flex:1;text-align:center}
+#tlh button{background:none;border:0;color:var(--accent);font:inherit;padding:6px 4px;cursor:pointer;min-width:56px}
+.tlm{display:block;width:100%;text-align:left;background:var(--bg);color:var(--text);border:0;border-radius:12px;padding:13px 14px;margin-bottom:8px;font:inherit;cursor:pointer}
+.tlm small{display:block;color:var(--sub);margin-top:2px}
+#tlx{min-height:28px;font-size:24px;text-align:right;word-break:break-all}
+#tlo{min-height:22px;text-align:right;color:var(--sub);margin:2px 0 10px;word-break:break-word}
+.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.kp button{padding:14px 0;border:0;border-radius:12px;background:var(--bg);color:var(--text);font-size:20px;cursor:pointer}
+.kp .op{color:var(--accent);font-weight:700}.kp .fn{color:#e53935}
+.kp .eq{grid-column:1/-1;background:var(--accent);color:#fff}
+#tlc label{display:block;font-size:13px;color:var(--sub);margin:8px 0 4px}
+#tlc input,#tlc select{width:100%;box-sizing:border-box;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font-size:16px}
+#tlc .rw{display:flex;gap:8px}#tlc .rw>*{flex:1;min-width:0}
+#tlu{width:100%;margin-top:12px;padding:13px;border:0;border-radius:12px;background:var(--accent);color:#fff;font:inherit;cursor:pointer}
+#tlu:disabled{opacity:.45}`;
+document.head.appendChild(css);
+
+/* ---------- bug fix + Delete for me ---------- */
+let hm=new Set();
+(function(){let a=[];try{a=JSON.parse(LSg("cly_hm_"+U())||"[]")}catch(e){}try{const r=(uc(U())||{}).hm;if(r&&typeof r==="object")a=a.concat(Object.keys(r))}catch(e){}hm=new Set(a)})();
+const saveHm=()=>{const a=[...hm].slice(-500);LSs("cly_hm_"+U(),JSON.stringify(a));try{const o={};a.forEach(k=>o[k]=1);upUser({hm:o}).catch(()=>{})}catch(e){}};
+const R0=render;render=function(arr){return R0.call(this,Array.isArray(arr)?arr.filter(m=>!hm.has(mid(m))):arr)};
+const del=g("s-del"),dme=document.createElement("button");dme.id="s-dme";dme.type="button";dme.textContent="Delete for me";del.parentNode.insertBefore(dme,del);
+dme.onclick=async()=>{const id=sel;g("sheet").hidden=true;if(!id)return;
+  if(!(await iosConfirm("Delete for me?","The message will be removed only from your view.","Delete",true)))return;
+  hm.add(id);saveHm();try{render(rawCur)}catch(e){}};
+const _o=openMenu;openMenu=function(el){_o.apply(this,arguments);let m=null;try{m=cur.find(x=>mid(x)===sel)}catch(e){}
+  const d=!!(m&&m.del);["rxrow","s-re","s-cp","s-dl","s-fw","s-star","s-del"].forEach(i=>{const e=g(i);if(e)e.style.display=d?"none":""});
+  if(d){const e=g("s-ed");if(e)e.hidden=true}};
+const inp=g("in");["pointerdown","focus"].forEach(ev=>inp.addEventListener(ev,()=>{const s=g("sheet");if(s&&!s.hidden)s.hidden=true}));
+
+/* ---------- Tools ---------- */
+const tb=document.createElement("button");tb.type="button";tb.id="tlb";tb.setAttribute("aria-label","Tools");
+tb.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z"/></svg>';
+g("f").insertBefore(tb,inp);
+const w=document.createElement("div");w.id="tlw";w.hidden=true;
+w.innerHTML='<div id="tlp"><div id="tlh"><button type="button" id="tlk"></button><b id="tlt">Tools</b><button type="button" id="tlx2">Close</button></div><div id="tlc"></div></div>';
+document.body.appendChild(w);
+const C=g("tlc"),fmt=v=>String(+(+v).toPrecision(12));
+let tool=null,ex="",out="";
+const UN={Length:{mm:.001,cm:.01,m:1,km:1000,inch:.0254,ft:.3048,yd:.9144,mile:1609.344},Weight:{g:.001,kg:1,lb:.45359237,oz:.028349523,tonne:1000},Speed:{"km/h":1/3.6,mph:.44704,"m/s":1,knot:.514444},Temperature:{C:1,F:1,K:1}};
+const toT=(v,f,t)=>{const c=f==="C"?v:f==="F"?(v-32)*5/9:v-273.15;return t==="C"?c:t==="F"?c*9/5+32:c+273.15};
+function calc(s){s=s.replace(/÷/g,"/").replace(/×/g,"*").replace(/−/g,"-").replace(/\s/g,"");let i=0;
+  const num=()=>{const m=/^(\d+\.?\d*|\.\d+)/.exec(s.slice(i));if(!m)throw 0;i+=m[0].length;return parseFloat(m[0])};
+  const pc=v=>{while(s[i]==="%"){v/=100;i++}return v};
+  const un=()=>{if(s[i]==="-"){i++;return -un()}if(s[i]==="+"){i++;return un()}if(s[i]==="("){i++;const v=ex2();if(s[i]!==")")throw 0;i++;return pc(v)}return pc(num())};
+  const tm=()=>{let v=un();while(s[i]==="*"||s[i]==="/"){const o=s[i++],r=un();v=o==="*"?v*r:v/r}return v};
+  const ex2=()=>{let v=tm();while(s[i]==="+"||s[i]==="-"){const o=s[i++],r=tm();v=o==="+"?v+r:v-r}return v};
+  const v=ex2();if(i!==s.length||!isFinite(v))throw 0;return v}
+const setOut=t=>{out=t;g("tlo").textContent=t||"";g("tlu").disabled=!t};
+const opts=a=>a.map(x=>`<option>${x}</option>`).join("");
+const KEYS=["C","(",")","DEL","7","8","9","÷","4","5","6","×","1","2","3","−","0",".","%","+"];
+const T={
+ calc:{n:"Calculator",h:()=>`<div id="tlx"></div><div id="tlo"></div><div class="kp">${KEYS.map(k=>`<button type="button" data-k="${k}" class="${/[÷×−+]/.test(k)?"op":k==="C"||k==="DEL"?"fn":""}">${k}</button>`).join("")}<button type="button" data-k="=" class="eq">=</button></div>`,
+  u(){g("tlx").textContent=ex||"0";let r="";try{if(ex&&/[÷×−+%]/.test(ex))r=ex+" = "+fmt(calc(ex))}catch(e){}if(!r&&ex&&!/[÷×−+%()]/.test(ex))r=ex;setOut(r);g("tlo").textContent=r&&r!==ex?"= "+r.split(" = ").pop():""}},
+ unit:{n:"Unit converter",h:()=>`<label>Type</label><select id="tcat">${opts(Object.keys(UN))}</select><label>Value</label><input id="tv" type="number" inputmode="decimal" value="1"><div class="rw"><div><label>From</label><select id="tf"></select></div><div><label>To</label><select id="tt"></select></div></div><div id="tlo" style="text-align:left;margin-top:12px;font-size:18px;color:var(--text)"></div>`,
+  fill(){const k=Object.keys(UN[g("tcat").value]);g("tf").innerHTML=opts(k);g("tt").innerHTML=opts(k);g("tt").selectedIndex=1},
+  u(){const v=parseFloat(g("tv").value),c=g("tcat").value,f=g("tf").value,t=g("tt").value;if(isNaN(v))return setOut("");const r=c==="Temperature"?toT(v,f,t):v*UN[c][f]/UN[c][t];setOut(v+" "+f+" = "+fmt(r)+" "+t)}},
+ pct:{n:"Percentage",h:()=>`<label>What to find</label><select id="pm"><option value="of">X% of Y</option><option value="is">X is what % of Y</option><option value="inc">Increase Y by X%</option><option value="dec">Decrease Y by X% (discount)</option></select><div class="rw"><div><label>X</label><input id="pa" type="number" inputmode="decimal"></div><div><label>Y</label><input id="pb" type="number" inputmode="decimal"></div></div><div id="tlo" style="text-align:left;margin-top:12px;font-size:18px;color:var(--text)"></div>`,
+  u(){const a=parseFloat(g("pa").value),b=parseFloat(g("pb").value),m=g("pm").value;if(isNaN(a)||isNaN(b))return setOut("");
+   setOut(m==="of"?a+"% of "+b+" = "+fmt(a*b/100):m==="is"?b?a+" is "+fmt(a/b*100)+"% of "+b:"":m==="inc"?b+" + "+a+"% = "+fmt(b*(1+a/100)):b+" − "+a+"% = "+fmt(b*(1-a/100)))}},
+ tip:{n:"Tip and split bill",h:()=>`<label>Bill amount</label><input id="kb" type="number" inputmode="decimal"><div class="rw"><div><label>Tip %</label><input id="kt" type="number" inputmode="decimal" value="10"></div><div><label>People</label><input id="kp" type="number" inputmode="numeric" value="1"></div></div><div id="tlo" style="text-align:left;margin-top:12px;font-size:18px;color:var(--text)"></div>`,
+  u(){const b=parseFloat(g("kb").value),t=parseFloat(g("kt").value)||0,p=Math.max(1,parseInt(g("kp").value)||1);if(isNaN(b))return setOut("");const tot=b*(1+t/100);setOut("Bill "+b.toFixed(2)+", tip "+t+"%: total "+tot.toFixed(2)+(p>1?", each of "+p+" pays "+(tot/p).toFixed(2):""))}}
+};
+function show(n){tool=n;const menu=!n;g("tlt").textContent=menu?"Tools":T[n].n;g("tlk").textContent=menu?"":"‹ Tools";
+  if(menu){C.innerHTML=Object.keys(T).map(k=>`<button type="button" class="tlm" data-t="${k}">${T[k].n}</button>`).join("");return}
+  ex="";out="";C.innerHTML=T[n].h()+'<button type="button" id="tlu" disabled>Use in message</button>';if(T[n].fill)T[n].fill();T[n].u()}
+tb.onclick=()=>{try{const s=g("sheet");if(s&&!s.hidden)s.hidden=true}catch(e){}show(null);w.hidden=false};
+const close=()=>{w.hidden=true};
+g("tlx2").onclick=close;g("tlk").onclick=()=>show(null);w.addEventListener("click",e=>{if(e.target===w)close()});
+C.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.t){show(b.dataset.t);return}
+  if(b.id==="tlu"){if(!out)return;inp.value=out;inp.dispatchEvent(new Event("input",{bubbles:true}));close();inp.focus();return}
+  if(b.dataset.k){const k=b.dataset.k;if(k==="C")ex="";else if(k==="DEL")ex=ex.slice(0,-1);else if(k==="="){try{ex=fmt(calc(ex))}catch(x){}}else ex+=k;T.calc.u()}});
+C.addEventListener("input",()=>{if(tool&&tool!=="calc")T[tool].u()});
+C.addEventListener("change",e=>{if(e.target.id==="tcat")T.unit.fill();if(tool&&tool!=="calc")T[tool].u()});
+})();
+</script>
+
 </body></html>
 
 <style id="chatly-wallpaper-fixed">#msgs{background-attachment:fixed!important;background-position:center center!important;background-repeat:no-repeat!important}#msgs{background-color:var(--wpc,var(--panel))!important;background-image:var(--wpi,none)!important;background-size:var(--wps,cover)!important}</style>
