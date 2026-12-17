@@ -1257,8 +1257,8 @@ $("cs-me").onclick=async()=>{const id=csel;$("csheet").hidden=true;if(!id)return
   const arm=()=>{try{history.pushState({chatly:1},"")}catch(e){}};
   try{history.replaceState({chatly:0},"");arm()}catch(e){}
   const vis=e=>!!e&&!e.hidden&&getComputedStyle(e).display!=="none";
-  const OV=["clyOwnerDetails","clySuspendModal","clyLockedFolder","clyLockModal","cfm","chatlyNotifications","chatlySettings","cz","npop","crp","owp","fview","fwpick","starview","esheet","csheet","sheet","nc"];
-  const CL={clyOwnerDetails:".close",chatlyNotifications:"#clyNClose",cz:"#czx",crp:"#crpx",owp:"#owx",nc:"#nx"};
+  const OV=["clyOwnerDetails","clySuspendModal","clyLockedFolder","clyLockModal","cfm","chatlyNotifications","chatlySettings","cz","npop","crp","owp","fview","fwpick","starview","esheet","csheet","sheet","nc","ddl","cgm","ctm","clyPlus"];
+  const CL={clyOwnerDetails:".close",chatlyNotifications:"#clyNClose",cz:"#czx",crp:"#crpx",owp:"#owx",nc:"#nx",ddl:"#ddlx",cgm:"#cgX,#cgBack",ctm:'[data-a="x"],[data-a="back"]',clyPlus:"[data-x]"};
   function dismiss(e){let b=CL[e.id]&&e.querySelector(CL[e.id]);
     if(!b)b=[...e.querySelectorAll("button")].find(x=>/^(cancel|close|done|no|back|×|✕|x)$/i.test((x.textContent||x.getAttribute("aria-label")||"").trim()));
     if(b)b.click();if(vis(e))e.hidden=true}
@@ -4709,14 +4709,14 @@ const cg=$("cig");if(cg){cg.setAttribute("aria-label","Options");cg.innerHTML='<
 <script id="clyGames">
 (()=>{
 const $=id=>document.getElementById(id);
-let stop=null,onDir=null,score=0,cur="",icon="";
-const NAMES={ttt:["❌ Tic-Tac-Toe","Wins vs bot"],snake:["🐍 Snake","Score"],g48:["🔢 2048","Score"],mem:["🃏 Memory","Moves"]};
+let tcfg=null,tsc={x:0,o:0,d:0,r:0},stop=null,onDir=null,score=0,cur="",icon="";
+const NAMES={ttt:["❌ Tic-Tac-Toe","Wins vs bot"],snake:["🐍 Snake","Score"],g48:["🔢 2048","Score"],mem:["🃏 Memory","Moves"]},DESC={ttt:"Bot or 2 players",snake:"Swipe to eat",g48:"Merge the tiles",mem:"Match the pairs"};
 const best=(g,v,low)=>{const k="cly_gbest_"+g;let b=+localStorage.getItem(k)||0;if(v&&(!b||(low?v<b:v>b))){b=v;try{localStorage.setItem(k,b)}catch(e){}}return b};
 const m=document.createElement("div");m.id="cgm";m.hidden=true;document.body.appendChild(m);
 function close(){if(stop){stop();stop=null}onDir=null;m.hidden=true}
 function menu(){if(stop){stop();stop=null}onDir=null;
- m.innerHTML='<div class="bx"><h3>🎮 Mini games</h3><div class="menu">'+Object.keys(NAMES).map(k=>'<button data-g="'+k+'">'+NAMES[k][0]+'</button>').join("")+'</div><div class="bar"><button class="sec" id="cgX">Close</button></div></div>';
- m.onclick=e=>{const b=e.target.closest("button");if(e.target===m||(b&&b.id==="cgX"))return close();if(b&&b.dataset.g)start(b.dataset.g)}}
+ m.innerHTML='<div class="bx"><h3>🎮 Mini games</h3><div class="menu tiles">'+Object.keys(NAMES).map(k=>'<button data-g="'+k+'"><i>'+NAMES[k][0].replace(" ","</i>")+'<small>'+DESC[k]+'</small></button>').join("")+'</div><div class="bar"><button class="sec" id="cgX">Close</button></div></div>';
+ m.onclick=e=>{const b=e.target.closest("button");if(e.target===m||(b&&b.id==="cgX"))return close();if(b&&b.dataset.g){tcfg=null;start(b.dataset.g)}}}
 function shell(g){cur=g;score=0;
  m.innerHTML='<div class="bx"><h3>'+NAMES[g][0]+'</h3><div id="cgs"></div><div id="cgb"></div>'+(g==="snake"||g==="g48"?'<div class="dp"><span></span><button data-d="u">▲</button><span></span><button data-d="l">◀</button><button data-d="d">▼</button><button data-d="r">▶</button></div>':'')+'<div class="bar"><button class="sec" id="cgBack">‹ Games</button><button id="cgNew">Restart</button><button id="cgSh">Share in chat</button></div></div>';
  m.onclick=e=>{const b=e.target.closest("button");if(e.target===m)return close();if(!b)return;if(b.id==="cgBack")return menu();if(b.id==="cgNew")return start(g);if(b.id==="cgSh")return share();if(b.dataset.d&&onDir)onDir(b.dataset.d)};
@@ -4728,16 +4728,56 @@ function share(){const i=$("in"),f=$("f");if(!i||!f)return;
  const t={ttt:"🎮 Tic-Tac-Toe: I have "+score+" win(s) vs the bot. Can you beat me?",snake:"🐍 Snake: I scored "+score+"! Beat my score 😎",g48:"🔢 2048: I scored "+score+"! Beat that 😎",mem:"🃏 Memory: I finished in "+score+" moves! Can you do better?"}[cur];
  if(!score){st("Play first, then share!");return}
  i.value=t;close();try{f.requestSubmit()}catch(e){f.dispatchEvent(new Event("submit",{cancelable:true}))}}
-function start(g){shell(g);({ttt,snake,g48,mem})[g]()}
-function ttt(){let b=Array(9).fill(""),over=false,w=+localStorage.getItem("cly_ttt_w")||0;score=w;
- const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],win=p=>L.some(l=>l.every(i=>b[i]===p));
- const draw=()=>{$("cgb").innerHTML='<div class="ttt">'+b.map((v,i)=>'<button data-i="'+i+'">'+v+'</button>').join("")+"</div>"};
- const free=()=>b.map((v,i)=>v?-1:i).filter(i=>i>=0);
- function bot(){let f=free(),pick=null;for(const p of["O","X"]){for(const i of f){b[i]=p;const ok=win(p);b[i]="";if(ok){pick=i;break}}if(pick!==null)break}
-  if(pick===null)pick=b[4]?f[Math.random()*f.length|0]:4;b[pick]="O"}
- function end(){if(win("X")){over=true;score=++w;localStorage.setItem("cly_ttt_w",w);st("You won! 🎉 Total wins: "+w)}else if(win("O")){over=true;st("Bot won 🤖 Wins: "+w)}else if(!free().length){over=true;st("Draw 🤝 Wins: "+w)}return over}
- st("Your turn (❌) · Wins: "+w);draw();
- $("cgb").onclick=e=>{const i=e.target.dataset&&e.target.dataset.i;if(i===undefined||over||b[i])return;b[i]="X";if(!end()){bot();end()}draw()}}
+function start(g){if(stop){stop();stop=null}onDir=null;shell(g);({ttt,snake,g48,mem})[g]()}
+function ttt(){
+  if(stop){stop();stop=null}
+  const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  const LV={easy:["😴","Easy","Random moves"],normal:["🙂","Normal","Blocks sometimes"],medium:["😎","Medium","Smart, not perfect"],hard:["🔥","Hard","Unbeatable"]};
+  const XS='<svg viewBox="0 0 40 40"><path d="M10 10L30 30M30 10L10 30"/></svg>',OS='<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="12"/></svg>';
+  const wn=bd=>{for(const l of L){const p=bd[l[0]];if(p&&p===bd[l[1]]&&p===bd[l[2]])return{p,l}}return null};
+  const fr=bd=>{const a=[];bd.forEach((v,i)=>{if(!v)a.push(i)});return a};
+  const rnd=a=>a[Math.random()*a.length|0];
+  let b=Array(9).fill(""),over=false,turn="X",line=[],last=-1,note="",tmr=null,dead=false,w=0;
+  try{w=+localStorage.getItem("cly_ttt_w")||0}catch(e){}score=w;
+  stop=()=>{dead=true;clearTimeout(tmr)};
+  const cpu=()=>!!tcfg&&tcfg.mode==="cpu";
+  const mm=(bd,p,d)=>{const r=wn(bd);if(r)return r.p==="O"?10-d:d-10;const f=fr(bd);if(!f.length)return 0;
+   let best=p==="O"?-99:99;for(const i of f){bd[i]=p;const s=mm(bd,p==="O"?"X":"O",d+1);bd[i]="";best=p==="O"?Math.max(best,s):Math.min(best,s)}return best};
+  const find=p=>{for(const i of fr(b)){b[i]=p;const r=wn(b);b[i]="";if(r)return i}return -1};
+  function pick(){const f=fr(b),lv=tcfg.lvl;
+   if(lv==="easy")return rnd(f);
+   if(lv==="normal"){let m=Math.random()<.6?find("O"):-1;if(m<0&&Math.random()<.6)m=find("X");return m>=0?m:rnd(f)}
+   if(lv==="medium"){if(Math.random()<.15)return rnd(f);let m=find("O");if(m<0)m=find("X");if(m>=0)return m;if(!b[4])return 4;const c=[0,2,6,8].filter(i=>!b[i]);return c.length?rnd(c):rnd(f)}
+   let best=-99,mv=[];for(const i of f){b[i]="O";const s=mm(b,"X",1);b[i]="";if(s>best){best=s;mv=[i]}else if(s===best)mv.push(i)}return rnd(mv)}
+  function paint(){
+   const c=cpu();st(over?note:c?(turn==="X"?"Your turn":"Bot is thinking…"):"Player "+turn+"'s turn");
+   $("cgb").innerHTML='<div class="tt"><div class="tt-top"><span class="tt-tag">'+(c?"🤖 vs Bot · "+LV[tcfg.lvl][1]:"👥 2 Players")+'</span><button class="tt-chg" data-a="mode">Change</button></div>'
+    +'<div class="tt-sc"><div class="x"><b>'+tsc.x+'</b>'+(c?"You":"Player X")+'</div><div><b>'+tsc.d+'</b>Draw</div><div class="o"><b>'+tsc.o+'</b>'+(c?"Bot":"Player O")+'</div></div>'
+    +'<div class="ttt'+(over?" over":"")+'">'+b.map((v,i)=>'<button data-i="'+i+'" class="'+(v?v.toLowerCase():"")+(i===last?" new":"")+(line.includes(i)?" w":"")+'"'+(v||over||(c&&turn!=="X")?" disabled":"")+'>'+(v==="X"?XS:v==="O"?OS:"")+'</button>').join("")+'</div>'
+    +'<button class="tt-again'+(over?" go":"")+'" data-a="again">'+(over?"Play again":"Restart round")+'</button></div>'}
+  function bot(){if(cpu()&&!over&&turn==="O")tmr=setTimeout(()=>{if(!dead&&!over)play(pick())},450+Math.random()*350)}
+  function play(i){b[i]=turn;last=i;const r=wn(b);
+   if(r){over=true;line=r.l;r.p==="X"?tsc.x++:tsc.o++;
+    if(cpu()){if(r.p==="X"){w++;score=w;try{localStorage.setItem("cly_ttt_w",w)}catch(e){}clySfx("win");note="You won! 🎉"}else{clySfx("lose");note="Bot wins 🤖"}}
+    else{clySfx("win");note="Player "+r.p+" wins! 🎉"}}
+   else if(!fr(b).length){over=true;tsc.d++;clySfx("draw");note="It's a draw 🤝"}
+   else{clySfx(turn==="X"?"tap":"move");turn=turn==="X"?"O":"X"}
+   paint();bot()}
+  function round(){clearTimeout(tmr);b=Array(9).fill("");over=false;line=[];last=-1;note="";turn=tsc.r%2?"O":"X";tsc.r++;paint();bot()}
+  function pickMode(){clearTimeout(tmr);st("How do you want to play?");
+   $("cgb").innerHTML='<div class="tm"><div class="tm-t">Choose mode</div>'
+    +'<button class="tm-c" style="--a:#6a8bff;--b:#8b5cf6" data-m="cpu"><i>🤖</i><span><b>vs Computer</b><small>Play against the bot</small></span></button>'
+    +'<button class="tm-c" style="--a:#fb7185;--b:#f97316" data-m="two"><i>👥</i><span><b>2 Players</b><small>Pass the phone &amp; play</small></span></button></div>'}
+  function pickLevel(){st("Pick the bot's difficulty");
+   const C={easy:["#34d399","#10b981"],normal:["#60a5fa","#3b82f6"],medium:["#fbbf24","#f97316"],hard:["#f43f5e","#a855f7"]};
+   $("cgb").innerHTML='<div class="tm"><div class="tm-t">Difficulty</div><div class="tl">'+Object.keys(LV).map(k=>'<button class="tm-c lv" style="--a:'+C[k][0]+';--b:'+C[k][1]+'" data-l="'+k+'"><i>'+LV[k][0]+'</i><span><b>'+LV[k][1]+'</b><small>'+LV[k][2]+'</small></span></button>').join("")+'</div><button class="tt-again" data-a="back">‹ Back</button></div>'}
+  $("cgb").onclick=e=>{const t=e.target.closest("button");if(!t)return;const d=t.dataset;
+   if(d.i!==undefined){const i=+d.i;if(!over&&!b[i]&&!(cpu()&&turn!=="X"))play(i);return}
+   if(d.a==="again"){clySfx("tap");round();return}
+   if(d.a==="mode"||d.a==="back"){pickMode();return}
+   if(d.m){if(d.m==="two"){tcfg={mode:"two"};tsc={x:0,o:0,d:0,r:0};round()}else pickLevel();return}
+   if(d.l){tcfg={mode:"cpu",lvl:d.l};tsc={x:0,o:0,d:0,r:0};round()}};
+  if(tcfg)round();else pickMode()}
 function snake(){const N=16,C=20;let s=[[8,8],[7,8],[6,8]],d=[1,0],nd=d,sc=0,f,dead=false;
  const rf=()=>{do{f=[Math.random()*N|0,Math.random()*N|0]}while(s.some(p=>p[0]===f[0]&&p[1]===f[1]))};rf();
  $("cgb").innerHTML='<canvas width="320" height="320" style="background:#0002;border-radius:12px"></canvas>';const x=$("cgb").firstChild.getContext("2d");
@@ -4745,8 +4785,8 @@ function snake(){const N=16,C=20;let s=[[8,8],[7,8],[6,8]],d=[1,0],nd=d,sc=0,f,d
  const key=e=>{const k={ArrowLeft:"l",ArrowRight:"r",ArrowUp:"u",ArrowDown:"d"}[e.key];if(k){e.preventDefault();onDir&&onDir(k)}};document.addEventListener("keydown",key);
  const draw=()=>{x.clearRect(0,0,320,320);x.fillStyle="#ef4444";x.fillRect(f[0]*C+2,f[1]*C+2,C-4,C-4);s.forEach((p,i)=>{x.fillStyle=i?"#22c55e":"#16a34a";x.fillRect(p[0]*C+1,p[1]*C+1,C-2,C-2)})};
  const t=setInterval(()=>{if(dead)return;d=nd;const h=[s[0][0]+d[0],s[0][1]+d[1]];
-  if(h[0]<0||h[1]<0||h[0]>=N||h[1]>=N||s.some(p=>p[0]===h[0]&&p[1]===h[1])){dead=true;score=sc;st("Game over! Score "+sc+" · Best "+best("snake",sc));return}
-  s.unshift(h);if(h[0]===f[0]&&h[1]===f[1]){sc++;score=sc;rf();st("Score "+sc+" · Best "+best("snake"))}else s.pop();draw()},130);
+  if(h[0]<0||h[1]<0||h[0]>=N||h[1]>=N||s.some(p=>p[0]===h[0]&&p[1]===h[1])){dead=true;score=sc;clySfx("lose");st("Game over! Score "+sc+" · Best "+best("snake",sc));return}
+  s.unshift(h);if(h[0]===f[0]&&h[1]===f[1]){clySfx("eat");sc++;score=sc;rf();st("Score "+sc+" · Best "+best("snake"))}else s.pop();draw()},130);
  st("Swipe or use arrows · Best "+best("snake"));draw();stop=()=>{clearInterval(t);document.removeEventListener("keydown",key)}}
 function g48(){let g=Array(16).fill(0),sc=0;
  const add=()=>{const e=g.map((v,i)=>v?-1:i).filter(i=>i>=0);if(e.length)g[e[Math.random()*e.length|0]]=Math.random()<.9?2:4};
@@ -4756,13 +4796,13 @@ function g48(){let g=Array(16).fill(0),sc=0;
  const draw=()=>{$("cgb").innerHTML='<div class="g48">'+g.map(v=>'<div style="background:'+col(v)+';color:'+(v>4?"#fff":"#333")+'">'+(v||"")+"</div>").join("")+"</div>";score=sc;
   const dead=!["l","r","u","d"].some(k=>{const s0=sc,n=sim(k);sc=s0;return n.join()!==g.join()});st("Score "+sc+" · Best "+best("g48",sc)+(dead?" · Game over!":""))};
  add();add();draw();
- onDir=k=>{const s0=sc,n=sim(k);if(n.join()===g.join()){sc=s0;return}g=n;add();draw()};
+ onDir=k=>{const s0=sc,n=sim(k);if(n.join()===g.join()){sc=s0;return}g=n;clySfx(sc>s0?"eat":"move");add();draw()};
  const key=e=>{const k={ArrowLeft:"l",ArrowRight:"r",ArrowUp:"u",ArrowDown:"d"}[e.key];if(k){e.preventDefault();onDir&&onDir(k)}};document.addEventListener("keydown",key);stop=()=>document.removeEventListener("keydown",key)}
 function mem(){const E="🐶🐱🦊🐼🐸🐵🦄🐙".split(""),c=[...E,...E].sort(()=>Math.random()-.5);let up=[],done=[],mv=0,lock=false;
  const draw=()=>{$("cgb").innerHTML='<div class="mem">'+c.map((v,i)=>'<button data-i="'+i+'" class="'+(done.includes(i)?"up":"")+'">'+(done.includes(i)||up.includes(i)?v:"❓")+"</button>").join("")+"</div>"};
  st("Find all pairs · Best "+(best("mem")||"-")+" moves");draw();
- $("cgb").onclick=e=>{const i=e.target.dataset&&e.target.dataset.i;if(i===undefined||lock)return;const n=+i;if(up.includes(n)||done.includes(n))return;up.push(n);draw();
-  if(up.length===2){mv++;lock=true;if(c[up[0]]===c[up[1]]){done.push(...up);up=[];lock=false;draw();if(done.length===16){score=mv;st("Done in "+mv+" moves! 🎉 Best "+best("mem",mv,1))}}else setTimeout(()=>{up=[];lock=false;draw()},700)}}}
+ $("cgb").onclick=e=>{const i=e.target.dataset&&e.target.dataset.i;if(i===undefined||lock)return;const n=+i;if(up.includes(n)||done.includes(n))return;up.push(n);clySfx("tap");draw();
+  if(up.length===2){mv++;lock=true;if(c[up[0]]===c[up[1]]){done.push(...up);clySfx(done.length===16?"win":"eat");up=[];lock=false;draw();if(done.length===16){score=mv;st("Done in "+mv+" moves! 🎉 Best "+best("mem",mv,1))}}else setTimeout(()=>{up=[];lock=false;draw()},700)}}}
 const b=document.createElement("button");b.id="cgBtn";b.type="button";b.setAttribute("aria-label","Mini games");b.textContent="🎮";
 const h=document.querySelector("header"),cl=$("calls");if(h)h.insertBefore(b,cl&&cl.parentNode===h?cl:null);
 b.onclick=()=>{menu();m.hidden=false};
@@ -4792,12 +4832,13 @@ const $=id=>document.getElementById(id);
 let out="",tm=[];const clr=()=>{tm.forEach(clearInterval);tm=[]};
 const m=document.createElement("div");m.id="ctm";m.hidden=true;document.body.appendChild(m);
 const close=()=>{clr();m.hidden=true};
+const TD={calc:"Quick maths",conv:"Length, weight, temp",time:"Stopwatch & timer",dice:"Dice & coin flip",pick:"Can't decide?",bill:"Split with tip",pass:"Strong & random"};
 const T=[["calc","🧮 Calculator"],["conv","🔄 Converter"],["time","⏱️ Timer"],["dice","🎲 Dice & Coin"],["pick","🎯 Random picker"],["bill","💸 Split bill"],["pass","🔐 Password"]];
 function send(){const i=$("in"),f=$("f");if(!out||!i||!f){return}i.value=out;close();try{f.requestSubmit()}catch(e){f.dispatchEvent(new Event("submit",{cancelable:true}))}}
-function menu(){clr();out="";m.innerHTML='<div class="bx"><h3>🧰 Tools</h3><div class="menu">'+T.map(t=>'<button data-t="'+t[0]+'">'+t[1]+"</button>").join("")+'</div><div class="bar"><button class="sec" data-a="x">Close</button></div></div>'}
+function menu(){clr();out="";m.innerHTML='<div class="bx"><h3>🧰 Tools</h3><div class="menu tiles">'+T.map(t=>'<button data-t="'+t[0]+'"><i>'+t[1].replace(" ","</i>")+"<small>"+TD[t[0]]+"</small></button>").join("")+'<button data-more="1"><i>➕</i>More tools<small>Extra utilities</small></button></div><div class="bar"><button class="sec" data-a="x">Close</button></div></div>'}
 function view(k){clr();out="";const t=T.find(x=>x[0]===k);m.innerHTML='<div class="bx"><h3>'+t[1]+'</h3><div id="ctB"></div><div class="bar"><button class="sec" data-a="back">‹ Tools</button><button data-a="send">Send in chat</button></div></div>';({calc,conv,time,dice,pick,bill,pass})[k]()}
 m.onclick=e=>{const b=e.target.closest("button");if(e.target===m)return close();if(!b)return;
- if(b.dataset.t)return view(b.dataset.t);if(b.dataset.a==="x")return close();if(b.dataset.a==="back")return menu();if(b.dataset.a==="send")return send()};
+ if(b.dataset.more){close();$("tlb").click();return}if(b.dataset.t)return view(b.dataset.t);if(b.dataset.a==="x")return close();if(b.dataset.a==="back")return menu();if(b.dataset.a==="send")return send()};
 const B=h=>{$("ctB").innerHTML=h};
 function calc(){let e="";B('<div class="big" id="cc">0</div><div class="calc">'+["C","(",")","÷","7","8","9","×","4","5","6","−","1","2","3","+","0",".","%","="].map(k=>'<button class="'+("÷×−+=".includes(k)?"op":"")+'" data-k="'+k+'">'+k+"</button>").join("")+"</div>");
  const show=()=>{$("cc").textContent=e||"0"};
@@ -4819,7 +4860,7 @@ function time(){let t0=0,el=0,run=false;
   if(s==="go"){if(run){run=false;$("swG").textContent="Start";out="⏱️ Stopwatch: "+f(el)}else{t0=Date.now()-el;run=true;$("swG").textContent="Stop"}}
   else if(s==="rs"){run=false;el=0;$("sw").textContent="0:00.0";$("swG").textContent="Start"}
   else if(s==="cd"){const mn=Math.max(1,+$("cdM").value||1),end=Date.now()+mn*6e4;out="⏳ I set a "+mn+" minute timer";
-   tm.push(setInterval(()=>{const l=end-Date.now();if(l<=0){$("cdR").textContent="Time's up! ⏰";try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(_){}clr()}else $("cdR").textContent=f(l).replace(/\.\d$/,"")}),250))}}}
+   tm.push(setInterval(()=>{const l=end-Date.now();if(l<=0){$("cdR").textContent="Time's up! ⏰";clySfx("win");setTimeout(()=>clySfx("win"),600);try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(_){}clr()}else $("cdR").textContent=f(l).replace(/\.\d$/,"")}),250))}}}
 function dice(){B('<div class="big" id="dR">🎲</div><div class="menu"><button data-d="6">Dice (1-6)</button><button data-d="20">D20</button><button data-d="coin">Coin flip</button><button data-d="100">1 - 100</button></div>');
  $("ctB").onclick=e=>{const d=e.target.dataset&&e.target.dataset.d;if(!d)return;let r;if(d==="coin"){r=Math.random()<.5?"Heads":"Tails";out="🪙 Coin flip: "+r}else{r=1+Math.floor(Math.random()*+d);out="🎲 I rolled "+r+" (1-"+d+")"}$("dR").textContent=r}}
 function pick(){B('<textarea id="pkT" rows="4" placeholder="Options (comma or new line)\nPizza, Burger, Biryani"></textarea><button data-p="1" style="width:100%">Pick one!</button><div class="big" id="pkR"></div>');
@@ -6750,7 +6791,7 @@ function tidyBar(){
 }
 
 let timer=0;
-function run(){clearTimeout(timer);timer=setTimeout(()=>{try{tidyProfile()}catch(e){}try{tidyBar()}catch(e){}},120)}
+function run(){clearTimeout(timer);timer=setTimeout(()=>{try{tidyProfile()}catch(e){}},120)}
 new MutationObserver(run).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden","class"]});
 setInterval(run,2500);run();
 })();
@@ -7125,3 +7166,251 @@ async function save(id,n){
 }
 })();
 </script>
+
+<!-- Insta-style doodle -->
+<style id="cly-doodle-css">
+#ddlbtn{width:36px;height:40px;flex:none;background:none;border:0;padding:0;cursor:pointer;display:grid;place-items:center}
+#ddlbtn svg{width:24px;height:24px;fill:var(--sub)}
+#ddl{position:fixed;inset:0;z-index:100;background:#000;color:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);user-select:none;-webkit-user-select:none}
+#ddl[hidden]{display:none}
+#ddl button{font:inherit;color:#fff;border:0;background:#ffffff1f;border-radius:20px;padding:8px 13px;cursor:pointer;flex:none}
+#ddl button:disabled{opacity:.4}
+#ddl .row{display:flex;align-items:center;gap:8px;padding:8px 12px;overflow-x:auto}
+#ddltop{justify-content:space-between}
+#ddlstage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#ddlc{touch-action:none;border-radius:16px;max-width:100%;max-height:100%}
+#ddl .row button.on{background:#fff;color:#000;font-weight:700}
+#ddlcols button{width:30px;height:30px;padding:0;border-radius:50%;border:2px solid #fff}
+#ddlcols button.on{transform:scale(1.25)}
+#ddlcols input{width:34px;height:34px;flex:none;border:0;padding:0;background:none}
+#ddlsize{flex:1;accent-color:#fff}
+#ddl #ddlsend{background:#3b6fe0;font-weight:700}
+</style>
+<div id="ddl" hidden role="dialog" aria-label="Doodle">
+  <div class="row" id="ddltop"><button type="button" id="ddlx" aria-label="Close">✕</button><button type="button" id="ddlphoto">🖼 Photo</button><button type="button" id="ddlbg">🎨 BG</button><button type="button" id="ddlundo">↶ Undo</button><button type="button" id="ddlclear">Clear</button></div>
+  <input type="file" id="ddlfile" accept="image/*" hidden>
+  <div id="ddlstage"><canvas id="ddlc"></canvas></div>
+  <div class="row" id="ddltools"><button type="button" data-dt="pen" class="on">Pen</button><button type="button" data-dt="marker">Marker</button><button type="button" data-dt="neon">Neon</button><button type="button" data-dt="rainbow">Rainbow</button><button type="button" data-dt="eraser">Eraser</button></div>
+  <div class="row"><input type="range" id="ddlsize" min="3" max="60" value="12" aria-label="Brush size"></div>
+  <div class="row"><div class="row" id="ddlcols" style="flex:1;padding:4px"></div><button type="button" id="ddlsend">Send ➤</button></div>
+</div>
+<script id="cly-doodle">
+(function(){
+const $=id=>document.getElementById(id);
+const box=$("ddl"),cv=$("ddlc"),ctx=cv.getContext("2d"),ink=document.createElement("canvas"),ix=ink.getContext("2d");
+const COLORS=["#ffffff","#000000","#3897f0","#70c050","#fdcb5c","#fd8d32","#ed4956","#d10869","#a307ba"];
+const BGS=["#111111","#ffffff","#3b6fe0","#fde2e4",["#f9ce34","#ee2a7b","#6228d7"]];
+let strokes=[],cur=null,pid=null,tool="pen",color=COLORS[0],bg=0,photo=null,forRoom=null,raf=0;
+
+const btn=document.createElement("button");btn.type="button";btn.id="ddlbtn";btn.setAttribute("aria-label","Doodle");
+btn.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75z"/></svg>';
+$("f").insertBefore(btn,$("mic"));
+
+function line(c,pts){c.beginPath();c.moveTo(pts[0][0],pts[0][1]);
+  if(pts.length===1)c.lineTo(pts[0][0]+.1,pts[0][1]);
+  for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];c.quadraticCurveTo(a[0],a[1],(a[0]+b[0])/2,(a[1]+b[1])/2)}
+  const z=pts[pts.length-1];if(pts.length>1)c.lineTo(z[0],z[1]);c.stroke()}
+function paint(c,s){c.save();c.lineCap=c.lineJoin="round";c.lineWidth=s.w;c.strokeStyle=s.c;
+  if(s.t==="eraser"){c.globalCompositeOperation="destination-out";c.lineWidth=s.w*2;line(c,s.p)}
+  else if(s.t==="marker"){c.globalAlpha=.45;c.lineCap="square";c.lineWidth=s.w*2;line(c,s.p)}
+  else if(s.t==="neon"){c.shadowColor=s.c;c.shadowBlur=s.w*2;line(c,s.p);line(c,s.p);c.shadowBlur=0;c.strokeStyle="#fff";c.lineWidth=s.w*.45;line(c,s.p)}
+  else if(s.t==="rainbow"){let h=0;const p=s.p;for(let i=0;i<p.length;i++){const a=p[Math.max(0,i-1)],b=p[i];h+=Math.hypot(b[0]-a[0],b[1]-a[1]);c.strokeStyle="hsl("+(h/2%360)+",95%,58%)";c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0]+.1,b[1]);c.stroke()}}
+  else line(c,s.p);
+  c.restore()}
+/* ink = finished strokes; the live stroke is composed on a copy so marker alpha stays even */
+function rebuild(){ix.clearRect(0,0,ink.width,ink.height);strokes.forEach(s=>paint(ix,s));draw()}
+const live=document.createElement("canvas"),lx=live.getContext("2d");
+function draw(){raf=0;const W=cv.width,H=cv.height,b=BGS[bg];ctx.clearRect(0,0,W,H);
+  if(photo)ctx.drawImage(photo,0,0,W,H);
+  else{if(Array.isArray(b)){const g=ctx.createLinearGradient(0,H,W,0);b.forEach((c,i)=>g.addColorStop(i/(b.length-1),c));ctx.fillStyle=g}else ctx.fillStyle=b;ctx.fillRect(0,0,W,H)}
+  if(cur){lx.clearRect(0,0,W,H);lx.drawImage(ink,0,0);paint(lx,cur);ctx.drawImage(live,0,0)}else ctx.drawImage(ink,0,0);
+  $("ddlundo").disabled=$("ddlclear").disabled=!strokes.length;
+  $("ddlsend").disabled=!strokes.length&&!photo}
+const later=()=>{if(!raf)raf=requestAnimationFrame(draw)};
+function fit(){const st=$("ddlstage"),k=Math.min((st.clientWidth-12)/cv.width,st.clientHeight/cv.height);cv.style.width=cv.width*k+"px";cv.style.height=cv.height*k+"px"}
+function size(w,h){cv.width=ink.width=live.width=w;cv.height=ink.height=live.height=h;fit()}
+function blank(){const st=$("ddlstage"),r=Math.max(.5,Math.min(2,(st.clientHeight||4)/(st.clientWidth||3)));size(900,Math.round(900*r))}
+const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
+
+cv.onpointerdown=e=>{if(pid!==null)return;e.preventDefault();pid=e.pointerId;try{cv.setPointerCapture(pid)}catch(_){}
+  const r=cv.getBoundingClientRect();cur={t:tool,c:color,w:+$("ddlsize").value*cv.width/r.width,p:[pos(e)]};later()};
+cv.onpointermove=e=>{if(e.pointerId!==pid||!cur)return;const list=e.getCoalescedEvents?e.getCoalescedEvents():[];(list.length?list:[e]).forEach(x=>cur.p.push(pos(x)));later()};
+cv.onpointerup=cv.onpointercancel=e=>{if(e.pointerId!==pid)return;pid=null;if(cur){strokes.push(cur);paint(ix,cur);cur=null;draw()}};
+
+function reset(){strokes=[];cur=null;pid=null;photo=null;ix.clearRect(0,0,ink.width,ink.height)}
+const close=()=>{box.hidden=true};
+btn.onclick=()=>{if(!room)return;if(dmBlocked()){alert("You blocked this user.");return}if(dmLocked()){lockMsg();return}
+  $("in").blur();box.hidden=false;
+  if(forRoom!==room){reset();forRoom=room}
+  requestAnimationFrame(()=>{if(!strokes.length&&!photo)blank();else fit();draw()})};
+$("ddlx").onclick=close;
+$("ddlundo").onclick=()=>{strokes.pop();rebuild()};
+$("ddlclear").onclick=()=>{if(confirm("Clear the doodle?")){strokes=[];rebuild()}};
+$("ddlbg").onclick=()=>{if(photo){photo=null;blank();rebuild()}else{bg=(bg+1)%BGS.length;draw()}};
+$("ddlphoto").onclick=()=>$("ddlfile").click();
+$("ddlfile").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const u=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{const k=Math.min(1,1280/Math.max(im.width,im.height));photo=im;strokes=[];size(Math.round(im.width*k),Math.round(im.height*k));rebuild();URL.revokeObjectURL(u)};
+  im.onerror=()=>{URL.revokeObjectURL(u);alert("Couldn’t open this photo.")};im.src=u};
+$("ddltools").onclick=e=>{const b=e.target.closest("button");if(!b)return;tool=b.dataset.dt;[...$("ddltools").children].forEach(x=>x.classList.toggle("on",x===b))};
+const pick=(c,b)=>{color=c;[...$("ddlcols").children].forEach(x=>x.classList.toggle("on",x===b))};
+COLORS.forEach((c,i)=>{const b=document.createElement("button");b.type="button";b.style.background=c;b.setAttribute("aria-label","Colour "+c);if(!i)b.className="on";b.onclick=()=>pick(c,b);$("ddlcols").appendChild(b)});
+const custom=document.createElement("input");custom.type="color";custom.value="#00c896";custom.setAttribute("aria-label","Custom colour");custom.oninput=()=>pick(custom.value,custom);$("ddlcols").appendChild(custom);
+
+$("ddlsend").onclick=()=>{if(room!==forRoom){close();return}const b=$("ddlsend");b.disabled=true;draw();
+  cv.toBlob(blob=>{if(!blob){b.disabled=false;alert("Couldn’t create the image.");return}
+    close();window.sendImage(new File([blob],"doodle.jpg",{type:"image/jpeg"}));reset()},"image/jpeg",.92)};
+addEventListener("resize",()=>{if(!box.hidden)fit()});
+["touchstart","touchmove","touchend","pointerdown"].forEach(t=>box.addEventListener(t,e=>e.stopPropagation(),{passive:true}));
+})();
+</script>
+
+<style id="cly-plus-css">
+#f>#attw,#f>#tlb,#f>#qrb,#f>#schb,#f>#ddlbtn,#f>#ftb,#cgBtn,#ctBtn{display:none!important}
+#plusb{flex:none;width:36px;height:40px;border:0;background:none;color:var(--sub);font:700 24px system-ui;padding:0;cursor:pointer}
+#clyPlus,#cgm,#ctm{position:fixed;inset:0;display:flex;align-items:flex-end!important;justify-content:center;padding:0!important;background:#0008}
+#clyPlus{z-index:96}#clyPlus[hidden]{display:none}
+#clyPlus .bx,#cgm .bx,#ctm .bx{width:100%!important;max-width:480px;box-sizing:border-box;background:var(--panel);color:var(--text);border-radius:24px 24px 0 0!important;padding:18px 16px calc(16px + env(safe-area-inset-bottom,0px))!important;text-align:center}
+#clyPlus .gr{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#cgm .menu,#ctm .menu{grid-template-columns:repeat(2,1fr)}
+#clyPlus .gr button,#cgm .menu button,#ctm .menu button{display:flex;flex-direction:column;align-items:center;gap:6px;border:1px solid var(--line)!important;border-radius:18px!important;background:var(--bg)!important;color:var(--text)!important;padding:14px 6px!important;font:600 13px system-ui!important;cursor:pointer}
+#clyPlus i,#cgm .menu i,#ctm .menu i{font-style:normal;font-size:28px}
+#clyPlus [data-x]{width:100%;margin-top:12px;border:0;border-radius:14px;padding:12px;background:#7f7f7f33;color:inherit;font:600 14px system-ui}
+#clyMn .mi>.av{flex:0 0 42px!important;width:42px!important;height:42px!important;min-width:42px}
+</style>
+<div id="clyPlus" hidden><div class="bx"><div class="gr"></div><button type="button" data-x>Close</button></div></div>
+<script id="cly-plus">
+(function(){
+const $=id=>document.getElementById(id);
+/* sounds */
+let ac=null,off=false;try{off=localStorage.getItem("cly_sfx_off")==="1"}catch(e){}
+const S={tap:[520],move:[300],eat:[660,990],win:[523,659,784,1047],lose:[330,247,165],draw:[392,392]};
+window.clySfx=n=>{if(off)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();
+  S[n].forEach((f,i)=>{const t=ac.currentTime+i*.09,o=ac.createOscillator(),g=ac.createGain();o.type="triangle";o.frequency.value=f;g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.13)})}catch(e){}};
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("#cgm .menu button,#cgm .bar button,#ctm button,#clyPlus button"))clySfx("tap")},true);
+/* 3-dot menu */
+const box=$("clyPlus"),gr=box.querySelector(".gr");
+const items=[["📎","Attach",()=>$("att").onclick()],["✏️","Doodle","ddlbtn"],["⚡","Quick reply","qrb"],["🕒","Schedule","schb"],["🎮","Games","cgBtn"],["🧰","Tools","ctBtn"],["🔊","Sound",null]];
+const label=()=>{const b=gr.lastChild;b.innerHTML="<i>"+(off?"🔇":"🔊")+"</i>Sound "+(off?"off":"on")};
+items.forEach(([i,n,a])=>{const b=document.createElement("button");b.type="button";b.innerHTML="<i>"+i+"</i>"+n;
+  b.onclick=()=>{if(!a){off=!off;try{localStorage.setItem("cly_sfx_off",off?"1":"0")}catch(e){}label();return}
+    box.hidden=true;if(typeof a==="function")a();else{const t=$(a);if(t)t.click()}};gr.appendChild(b)});
+label();
+box.onclick=e=>{if(e.target===box||e.target.closest("[data-x]"))box.hidden=true};
+const p=document.createElement("button");p.type="button";p.id="plusb";p.textContent="⋮";p.setAttribute("aria-label","More");
+p.onclick=e=>{e.stopPropagation();$("in").blur();box.hidden=false};
+$("f").insertBefore(p,$("f").firstChild);
+})();
+</script>
+
+<style id="cly-ui2">
+@keyframes clyUp{from{transform:translateY(46px);opacity:0}to{transform:none;opacity:1}}
+@keyframes clyPop{0%{transform:scale(.7);opacity:0}70%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
+@keyframes clyDraw{to{stroke-dashoffset:0}}
+@keyframes clyPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+@keyframes clyFade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ---------- sheets (Games / Tools / ⋮ menu) ---------- */
+html body :is(#cgm,#ctm,#clyPlus){background:rgba(6,10,22,.6)!important;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+html body :is(#cgm,#ctm,#clyPlus) .bx{max-width:520px;max-height:92vh;border-radius:32px 32px 0 0!important;padding:10px 18px calc(20px + env(safe-area-inset-bottom,0px))!important;box-shadow:0 -14px 50px #0006;animation:clyUp .3s cubic-bezier(.2,.9,.3,1);background:var(--panel)!important}
+:is(#cgm,#ctm,#clyPlus) .bx::before{content:"";display:block;width:44px;height:5px;border-radius:9px;background:#7f7f7f55;margin:0 auto 14px}
+:is(#cgm,#ctm) h3{font:800 22px/1.2 system-ui!important;margin:0 0 14px!important;letter-spacing:-.01em}
+html body #cgm #cgs{font:700 14px system-ui;color:var(--sub);margin:0 0 12px;min-height:20px}
+
+/* ---------- big colourful tiles ---------- */
+html body :is(#cgm,#ctm) .menu.tiles{gap:12px}
+html body :is(#cgm,#ctm) .menu.tiles button{position:relative;overflow:hidden;display:flex!important;flex-direction:column;align-items:flex-start!important;justify-content:flex-end;gap:2px!important;min-height:112px;padding:14px!important;border:0!important;border-radius:24px!important;color:#fff!important;text-align:left;font:800 16px/1.2 system-ui!important;background:linear-gradient(135deg,var(--a,#6a8bff),var(--b,#8b5cf6))!important;box-shadow:0 12px 24px -12px var(--a,#6a8bff);transition:transform .15s;cursor:pointer}
+html body :is(#cgm,#ctm) .menu.tiles button::after{content:"";position:absolute;right:-22px;top:-22px;width:92px;height:92px;border-radius:50%;background:#ffffff26}
+html body :is(#cgm,#ctm) .menu.tiles button:active{transform:scale(.95)}
+html body :is(#cgm,#ctm) .menu.tiles button i{font-style:normal;font-size:36px!important;line-height:1;margin-bottom:8px;filter:drop-shadow(0 3px 5px #0004)}
+html body :is(#cgm,#ctm) .menu.tiles button small{font:600 12px system-ui;opacity:.88}
+#cgm .tiles button:nth-child(1){--a:#6a8bff;--b:#8b5cf6}
+#cgm .tiles button:nth-child(2){--a:#34d399;--b:#059669}
+#cgm .tiles button:nth-child(3){--a:#fbbf24;--b:#f97316}
+#cgm .tiles button:nth-child(4){--a:#f472b6;--b:#e11d48}
+#ctm .tiles button:nth-child(1){--a:#64748b;--b:#334155}
+#ctm .tiles button:nth-child(2){--a:#38bdf8;--b:#2563eb}
+#ctm .tiles button:nth-child(3){--a:#fb923c;--b:#ea580c}
+#ctm .tiles button:nth-child(4){--a:#a78bfa;--b:#7c3aed}
+#ctm .tiles button:nth-child(5){--a:#f472b6;--b:#db2777}
+#ctm .tiles button:nth-child(6){--a:#34d399;--b:#0d9488}
+#ctm .tiles button:nth-child(7){--a:#facc15;--b:#ca8a04}
+#ctm .tiles button:nth-child(8){--a:#94a3b8;--b:#64748b}
+
+/* ---------- bottom bars + generic buttons ---------- */
+html body :is(#cgm,#ctm) .bar{gap:10px;margin-top:18px}
+html body :is(#cgm,#ctm) .bar button{border:0!important;border-radius:18px!important;padding:14px 6px!important;font:700 14px system-ui!important;background:linear-gradient(135deg,var(--accent),#7c4dff)!important;color:#fff!important;box-shadow:0 10px 20px -10px var(--accent);transition:transform .12s;cursor:pointer}
+html body :is(#cgm,#ctm) .bar button.sec{background:#7f7f7f22!important;color:var(--text)!important;box-shadow:none}
+html body :is(#cgm,#ctm) .bar button:active{transform:scale(.96)}
+html body #ctm .bx button{border:0;border-radius:16px;padding:14px 10px;font:700 15px system-ui;background:linear-gradient(135deg,var(--accent),#7c4dff);color:#fff;cursor:pointer;transition:transform .12s}
+html body #ctm .bx button:active{transform:scale(.96)}
+html body #ctm .bx button.sec{background:#7f7f7f22;color:var(--text)}
+html body #ctm .menu:not(.tiles){gap:10px}
+html body #ctm .menu:not(.tiles) button{display:flex!important;flex-direction:row!important;justify-content:center;align-items:center;min-height:0!important;background:#7f7f7f1f!important;color:var(--text)!important;border:0!important;border-radius:18px!important;padding:16px 8px!important;font:700 15px system-ui!important}
+
+/* ---------- tools: inputs, display, calculator ---------- */
+html body #ctm :is(input,select,textarea){border:1.5px solid #7f7f7f33;border-radius:16px;padding:13px 14px;background:#7f7f7f12;font-size:16px;outline:0;margin:5px 0;transition:border-color .15s,box-shadow .15s}
+html body #ctm :is(input,select,textarea):focus{border-color:var(--accent);box-shadow:0 0 0 4px #4f86ff2a}
+html body #ctm .row{gap:10px;margin:6px 0}
+html body #ctm .big{display:flex;align-items:center;justify-content:center;text-align:center;background:#7f7f7f18;border-radius:20px;padding:14px 16px;min-height:64px;margin:6px 0 12px;font:800 28px system-ui}
+html body #ctm #cc{justify-content:flex-end;text-align:right;font-size:36px}
+html body #ctm .calc{gap:10px}
+html body #ctm .calc button{border-radius:20px;padding:17px 0;font:700 21px system-ui;background:#7f7f7f1f;color:var(--text)}
+html body #ctm .calc button.op{background:linear-gradient(135deg,var(--accent),#7c4dff);color:#fff}
+html body #ctm .calc button[data-k="C"]{background:#ef444433;color:#ef4444}
+html body #ctm .calc button:is([data-k="("],[data-k=")"],[data-k="%"]){color:var(--accent)}
+#tlp{border-radius:30px 30px 0 0!important}
+.tlm{border-radius:18px!important;background:#7f7f7f1c!important;padding:15px 16px!important}
+.kp button{border-radius:18px!important;background:#7f7f7f1f!important}
+
+/* ---------- Tic-Tac-Toe ---------- */
+.tm{display:flex;flex-direction:column;gap:12px;text-align:left;animation:clyFade .25s}
+.tm-t{font:800 12px system-ui;color:var(--sub);text-transform:uppercase;letter-spacing:.08em}
+#cgb .tm-c{display:flex;align-items:center;gap:14px;border:0;border-radius:24px;padding:16px 18px;color:#fff;text-align:left;cursor:pointer;background:linear-gradient(135deg,var(--a),var(--b));box-shadow:0 12px 24px -12px var(--a);transition:transform .15s;position:relative;overflow:hidden}
+#cgb .tm-c::after{content:"";position:absolute;right:-24px;top:-24px;width:96px;height:96px;border-radius:50%;background:#ffffff26}
+#cgb .tm-c:active{transform:scale(.96)}
+#cgb .tm-c i{font-style:normal;font-size:38px;line-height:1;filter:drop-shadow(0 3px 5px #0004)}
+#cgb .tm-c b{display:block;font:800 18px system-ui}
+#cgb .tm-c small{display:block;font:500 13px system-ui;opacity:.9;margin-top:2px}
+#cgb .tl{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#cgb .tm-c.lv{flex-direction:column;align-items:flex-start;gap:8px;padding:16px;min-height:112px}
+#cgb .tm-c.lv b{font-size:17px}
+.tt{--x:#4f86ff;--o:#ff5c8a;display:flex;flex-direction:column;align-items:center;gap:12px;animation:clyFade .25s}
+.tt-top,.tt-sc{display:flex;width:100%;max-width:300px}
+.tt-top{align-items:center;justify-content:space-between;gap:8px}
+.tt-tag{font:700 13px system-ui;padding:7px 13px;border-radius:99px;background:#7f7f7f22}
+#cgb .tt-chg{border:0;background:none;color:var(--accent);font:700 14px system-ui;cursor:pointer;padding:6px 4px}
+.tt-sc{gap:8px}
+.tt-sc div{flex:1;border-radius:18px;padding:9px 4px 8px;background:#7f7f7f1c;font:700 10px system-ui;text-transform:uppercase;letter-spacing:.06em;color:var(--sub)}
+.tt-sc b{display:block;font:900 24px/1.1 system-ui;color:var(--text);letter-spacing:0}
+.tt-sc .x b{color:var(--x)}.tt-sc .o b{color:var(--o)}
+html body #cgb .ttt{width:min(300px,100%);gap:10px;padding:12px;border-radius:30px;background:#7f7f7f14;margin:0}
+html body #cgb .ttt button{aspect-ratio:1;border:0;border-radius:22px;background:var(--panel);display:grid;place-items:center;padding:0;cursor:pointer;box-shadow:0 3px 0 #7f7f7f33,inset 0 0 0 1.5px #7f7f7f26;transition:transform .12s,opacity .3s}
+html body #cgb .ttt button:not(:disabled):active{transform:scale(.92)}
+html body #cgb .ttt button:disabled{cursor:default}
+#cgb .ttt button.x{color:var(--x)}#cgb .ttt button.o{color:var(--o)}
+#cgb .ttt svg{width:58%;height:58%;fill:none;stroke:currentColor;stroke-width:5;stroke-linecap:round}
+#cgb .ttt .new path,#cgb .ttt .new circle{stroke-dasharray:80;stroke-dashoffset:80;animation:clyDraw .35s ease-out forwards}
+#cgb .ttt.over button:not(.w){opacity:.5}
+html body #cgb .ttt button.w{background:#facc1530;box-shadow:0 0 0 2.5px #facc15;animation:clyPulse .8s ease-in-out infinite}
+#cgb .tt-again{border:0;border-radius:18px;padding:13px 26px;font:700 14px system-ui;background:#7f7f7f22;color:var(--text);cursor:pointer;align-self:center;transition:transform .12s}
+#cgb .tt-again:active{transform:scale(.96)}
+#cgb .tt-again.go{background:linear-gradient(135deg,var(--accent),#7c4dff);color:#fff;box-shadow:0 10px 20px -10px var(--accent);animation:clyPop .35s}
+
+/* ---------- other games ---------- */
+html body #cgm #cgb canvas{max-width:100%;height:auto!important;border-radius:22px!important;background:linear-gradient(135deg,#0f172a,#1e293b)!important;box-shadow:0 12px 28px -12px #0009}
+html body #cgm .dp{grid-template-columns:repeat(3,60px);gap:8px;margin-top:14px}
+html body #cgm .dp button{border-radius:20px;padding:15px 0;font-size:18px;background:#7f7f7f26;color:var(--text);box-shadow:inset 0 -3px 0 #0002;transition:transform .1s}
+html body #cgm .dp button:active{transform:scale(.92)}
+.g48{width:min(300px,100%)!important;gap:8px!important;padding:8px;border-radius:22px;background:#7f7f7f22}
+.g48 div{border-radius:14px!important;font-weight:900!important;font-size:24px!important;background:#7f7f7f22;box-shadow:inset 0 -3px 0 #0002}
+.mem{width:min(300px,100%)!important;gap:8px!important}
+.mem button{border-radius:18px!important;background:linear-gradient(135deg,#6a8bff44,#a855f744)!important;font-size:30px!important;box-shadow:inset 0 -3px 0 #0002;cursor:pointer;transition:transform .12s}
+.mem button:active{transform:scale(.93)}
+.mem button.up{background:linear-gradient(135deg,#34d39977,#10b98177)!important}
+
+/* ---------- ⋮ plus menu tiles ---------- */
+html body #clyPlus .gr{gap:12px}
+html body #clyPlus .gr button{border:0!important;background:#7f7f7f1c!important;border-radius:22px!important;padding:16px 6px!important;transition:transform .12s}
+html body #clyPlus .gr button:active{transform:scale(.94)}
+html body #clyPlus .gr i{font-size:30px}
+</style>
